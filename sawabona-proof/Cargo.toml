@@ -1,0 +1,38 @@
+[package]
+name = "sawabona-proof"
+version = "0.1.0"
+edition = "2021"
+authors = ["Kionowo <support@sawabona.dev>"]
+license = "Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/sawabona-proof"
+# The oldest compiler that builds this crate with its locked dependencies
+# (sha2 0.11 declares 1.88). Checked with `cargo +1.88 check -p sawabona-proof
+# --locked`.
+rust-version = "1.88"
+keywords = ["licensing", "proof", "challenge-response", "hmac", "geometry"]
+categories = ["cryptography", "authentication"]
+# Apache-2.0 on its own: LICENSE here is the Apache text, NOTICE its notice.
+include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
+description = "Sawabona geometric-proof kernel: crypto primitives, geometry, target sets and the challenge-response proof protocol. No database, no server — compiles to native, PyO3 and wasm32 so every SDK shares one implementation."
+
+[lib]
+name = "sawabona_proof"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+nalgebra = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+hkdf = { workspace = true }
+rand = { workspace = true }
+rand_chacha = { workspace = true }
+
+[dev-dependencies]
+hex = { workspace = true }

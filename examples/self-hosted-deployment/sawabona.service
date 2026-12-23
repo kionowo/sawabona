@@ -1,0 +1,37 @@
+[Unit]
+Description=Sawabona License Server
+Documentation=https://docs.sawabona.dev
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=sawabona
+Group=sawabona
+WorkingDirectory=/opt/sawabona
+
+# The secrets and the database URL; see README.md for the exact list.
+EnvironmentFile=/opt/sawabona/.env
+# Set here, not left to the .env: without it the binary starts in development,
+# with every production guard off. Loopback only: the TLS proxy is the way in.
+Environment=SAWABONA_SERVER__ENVIRONMENT=production
+Environment=SAWABONA_SERVER__HOST=127.0.0.1
+Environment=SAWABONA_SERVER__PORT=8000
+
+ExecStart=/usr/local/bin/sawabona-api
+
+Restart=on-failure
+RestartSec=10
+StartLimitInterval=60
+StartLimitBurst=3
+
+# It writes nothing to disk: logs go to the journal.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=yes
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

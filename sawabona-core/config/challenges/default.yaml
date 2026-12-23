@@ -1,0 +1,86 @@
+# Sawabona Challenge Configuration (Rust)
+# This file defines the challenge generation logic for geometric proofs.
+#
+# This YAML mirrors `ChallengeConfig::production_default()` in
+# sawabona-core/src/challenge/config.rs. Keep them in sync.
+#
+# To use this file at runtime, set in your runtime config (e.g. development.toml):
+#   [challenge]
+#   config_path = "config/challenges/default.yaml"
+#
+# SECURITY:
+# - This file controls cryptographic challenge generation.
+# - Keep custom configs (custom_*.yaml) out of version control.
+# - Rotate seed_range and operation weights periodically.
+
+version: "1.0"
+challenge_type: "geometric"
+
+# Target Set Configuration
+# Available target sets: "greek", "zodiac"
+target_set: "greek"
+
+# Challenge parameters
+parameters:
+  max_ops: 5            # Maximum number of operations per challenge
+  min_ops: 2            # Minimum number of operations
+  ttl_seconds: 300      # Challenge time-to-live in seconds (5 minutes)
+  seed_range: [1000000, 9999999]  # ~9M values; CSPRNG draws fresh per challenge
+  # proof_version: Proof protocol version stamped on every generated challenge.
+  #   There is a single canonical protocol — secret-driven figure selection
+  #   (derive_figure_index) + descriptor-bound proof key (derive_proof_key) +
+  #   secret-parameterized seeded geometry + canonical quantized GPV. It must be
+  #   1; any other value is rejected at config validation. Kept as a
+  #   forward-evolution hook.
+  proof_version: 1
+
+# Operation types and their configurations
+operations:
+  - type: "rotate"
+    enabled: true
+    weight: 30
+    params:
+      angles: [90, 180, 270]
+
+  - type: "mirror_h"
+    enabled: true
+    weight: 20
+    params: {}
+
+  - type: "mirror_v"
+    enabled: true
+    weight: 20
+    params: {}
+
+  - type: "translate"
+    enabled: true
+    weight: 15
+    params:
+      dx_range: [-2, 2]
+      dy_range: [-2, 2]
+      dz_range: [0, 0]   # Must be [0, 0]: the figures are flat, dz is not applied
+
+# No `scale` and no `shear`. The geometric proof applies rotate, mirror_h,
+# mirror_v and translate only (sawabona-proof `build_tile`), and a signed
+# challenge must not claim an operation that changes nothing. Enabling either
+# is refused at load.
+
+# Custom operation sequences (optional, override random generation when enabled)
+custom_sequences:
+  enabled: false
+  sequences: []
+
+# Security settings (signing/encryption of this config file itself)
+security:
+  require_signature: false
+  signature_key_env: "SAWABONA_CONFIG_KEY"
+  encrypt_params: false
+  encryption_key_env: "SAWABONA_ENCRYPT_KEY"
+  check_permissions: false
+  required_permissions: "0600"
+
+# Monitoring and logging
+monitoring:
+  log_challenge_generation: true
+  log_config_loads: true
+  alert_on_config_change: true

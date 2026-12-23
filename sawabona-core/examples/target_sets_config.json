@@ -1,0 +1,64 @@
+{
+  "target_sets": [
+    {
+      "name": "greek",
+      "description": "Greek alphabet: 24 letters with geometric path definitions",
+      "figure_count": 24,
+      "complexity_level": "intermediate",
+      "version": "1.0",
+      "author": "Sawabona",
+      "supported_operations": [
+        "rotation",
+        "translation",
+        "scaling",
+        "mirroring",
+        "shearing"
+      ],
+      "custom_metadata": {
+        "category": "symbolic",
+        "use_case": "cryptographic_proofs"
+      }
+    },
+    {
+      "name": "zodiac",
+      "description": "Combined zodiac set: 12 Western signs + 12 Chinese animals = 24 primitives",
+      "figure_count": 24,
+      "complexity_level": "intermediate",
+      "version": "2.0",
+      "author": "Sawabona",
+      "supported_operations": [
+        "rotation",
+        "translation",
+        "scaling",
+        "mirroring",
+        "shearing"
+      ],
+      "custom_metadata": {
+        "category": "symbolic",
+        "western_count": "12",
+        "chinese_count": "12",
+        "use_case": "cryptographic_proofs"
+      }
+    },
+    {
+      "name": "geometric_forms",
+      "description": "Unified geometric forms: 24 shapes from 7 categories (circles, polygons, stars, etc.)",
+      "figure_count": 24,
+      "complexity_level": "advanced",
+      "version": "2.0",
+      "author": "Sawabona",
+      "supported_operations": [
+        "rotation",
+        "translation",
+        "scaling",
+        "mirroring",
+        "shearing"
+      ],
+      "custom_metadata": {
+        "category": "geometric",
+        "categories": "basic_shapes, polygons, advanced_shapes, extended_polygons, stars, quadrilaterals, composite_forms",
+        "use_case": "cryptographic_proofs"
+      }
+    }
+  ]
+}

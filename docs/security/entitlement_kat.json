@@ -1,0 +1,31 @@
+{
+  "_comment": "Cross-implementation Known-Answer Test for the signed entitlement envelope (RFC: ENTITLEMENT-SIGNING-ED25519.md). Every SDK verifier MUST: (1) verify this exact envelope against pubkey_b64 and recover `claims`; (2) reject it when any payload byte or the signature is mutated; (3) reject it when verified against a different public key. The signer is sawabona_core::catalog::entitlement::sign_entitlement over a deterministic seed. Do not edit by hand — regenerate from the engine if the envelope format changes (which is a breaking schema_version bump).",
+  "algorithm": "Ed25519",
+  "seed_construction": "seed[i] = (i * 13 + 3) mod 256, for i in 0..32",
+  "pubkey_b64": "UlmFeg3G/WkRNYbN+1AuEgBda/wzJ021ciusAjNYkKE=",
+  "envelope": {
+    "schema_version": 1,
+    "kid": "ed25519-catalog-1",
+    "payload_b64": "eyJzY2hlbWFfdmVyc2lvbiI6MSwidG9rZW5fdHlwZSI6ImVudGl0bGVtZW50X3YxIiwia2lkIjoiZWQyNTUxOS1jYXRhbG9nLTEiLCJsaWNlbnNlX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIiwidGVuYW50X2lkIjoidGVuYW50LWFiYyIsInByb2R1Y3Rfc2x1ZyI6IndpZGdldCIsInBsYW4iOiJoYXJtb255IiwicGxhbl9uYW1lIjoiSGFybW9ueSIsImZlYXR1cmVzIjpbImhhcm1vbnkiXSwiZGV2aWNlX2hhc2giOiJkZXZpY2UtaGFzaC14eXoiLCJjaGFsbGVuZ2Vfbm9uY2UiOiJjaGFsbGVuZ2UtMTIzIiwianRpIjoianRpLTAwMDEiLCJpYXQiOjE3ODEyNTg0MDAsIm5iZiI6MTc4MTI1ODQwMCwiZXhwIjoxNzgxNDMxMjAwfQ==",
+    "signature": "DFLcY+1xz7AvafUgl4+L1b7FT4Fk4nSge4huX61HC7OTPzg9bbNIBVQiK4x2rv09KxtdHBs7ulPEQc8wAxfFBQ=="
+  },
+  "claims": {
+    "schema_version": 1,
+    "token_type": "entitlement_v1",
+    "kid": "ed25519-catalog-1",
+    "license_id": "11111111-1111-1111-1111-111111111111",
+    "tenant_id": "tenant-abc",
+    "product_slug": "widget",
+    "plan": "harmony",
+    "plan_name": "Harmony",
+    "features": [
+      "harmony"
+    ],
+    "device_hash": "device-hash-xyz",
+    "challenge_nonce": "challenge-123",
+    "jti": "jti-0001",
+    "iat": 1781258400,
+    "nbf": 1781258400,
+    "exp": 1781431200
+  }
+}

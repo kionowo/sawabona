@@ -1,0 +1,179 @@
+name: Security Scanning
+
+# Re-armed 2026-08-28. These were dispatch-only for a while to save Actions
+# minutes, while the hosted engine deployed from `main` on push — so what was
+# pushed reached production tested by nobody.
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull request labelled ci.
+on:
+  workflow_dispatch:
+  # Prose carries no dependency and no unsafe block, so an audit of it finds
+  # what the last one found. Same list as ci.yml.
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE*'
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE*'
+# One run per ref at a time: a push that supersedes another cancels it instead
+# of paying for both to finish.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # No crate in this workspace declares a rust-version, so a pin here asserted
+  # a minimum nobody had decided — and 1.75 cannot read a version-4 Cargo.lock,
+  # which killed every job at its first cargo command. Pin again the day an MSRV
+  # is chosen, and declare it in Cargo.toml at the same time.
+  # Kept in step with rust-toolchain.toml at the repository root, which is
+  # what a developer gets locally. See the note there before changing it.
+  RUST_VERSION: "1.100"
+
+jobs:
+  # Job 1: Rust Security Audit
+  cargo-audit:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Cargo Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit
+
+      # The two advisories .cargo/audit.toml still silences are `rsa` and
+      # `libsqlite3-sys`, on the grounds that neither is compiled (they reach
+      # the lock file through sqlx-mysql and sqlx-sqlite, and only the postgres
+      # driver is enabled). If a build ever links one, the reason is gone.
+      - name: The silenced advisories still have their reasons
+        run: |
+          set -euo pipefail
+          if cargo tree --workspace --all-features --target all --invert rsa 2>/dev/null \
+               | grep -q '^rsa v'; then
+            echo "::error::rsa is now compiled into this workspace, so the" \
+                 "RUSTSEC-2023-0071 entry in .cargo/audit.toml no longer holds."
+            exit 1
+          fi
+          echo "rsa is not compiled — the entry holds"
+          # Same reasoning, same check, for RUSTSEC-2026-0459.
+          if cargo tree --workspace --all-features --target all --invert libsqlite3-sys 2>/dev/null \
+               | grep -q '^libsqlite3-sys v'; then
+            echo "::error::libsqlite3-sys is now compiled into this workspace, so the" \
+                 "RUSTSEC-2026-0459 entry in .cargo/audit.toml no longer holds."
+            exit 1
+          fi
+          echo "libsqlite3-sys is not compiled — the entry holds"
+
+      - name: Run cargo audit
+        run: cargo audit
+
+  # Job 2: Dependency Review (PRs only)
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))) && (github.event_name == 'pull_request')
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+
+  # Job 3: CodeQL Analysis
+  #
+  # Uploading code-scanning results needs GitHub Advanced Security, which a
+  # private repository on a Free plan does not have. The job therefore failed on
+  # every run with "Advanced Security must be enabled for this repository", which
+  # is a billing fact and not a finding — a red mark nobody could act on and
+  # everybody learned to ignore.
+  #
+  # Gated on the repository being public rather than deleted: code scanning is
+  # free for public repositories, and this one is going source-available. The day
+  # it does, this starts working with no change here.
+  codeql:
+    name: CodeQL Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))) && (github.event.repository.private == false)
+
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ["python"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended,security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  # Job 4: Secret Scanning
+  secret-scan:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Secret Scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install detect-secrets
+        run: pip install detect-secrets
+
+      - name: Run detect-secrets
+        run: |
+          # Anything not already recorded (and reviewed) in .secrets.baseline
+          # is reported, file and line.
+          git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
+        continue-on-error: true

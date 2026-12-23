@@ -1,0 +1,145 @@
+# The only way in: Caddy terminates TLS (certificate obtained and renewed by
+# ACME, TLS-ALPN on 443) and forwards every request with the two headers the
+# engine trusts from its edge, SET rather than passed through:
+#   X-Edge-Auth       proves the request came through this proxy; read from
+#                     the mounted secret file, never from the environment.
+#   CF-Connecting-IP  the client address, used for rate limiting and audit.
+# It listens on 8443 so it needs no capability; the Service exposes 443.
+# Caddy only ever sees the edge secret, not the other application secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sawabona-edge
+  namespace: sawabona
+data:
+  Caddyfile: |
+    {
+        admin off
+        http_port 8080
+        https_port 8443
+        auto_https disable_redirects
+    }
+
+    {$SAWABONA_DOMAIN} {
+        request_body {
+            max_size 2MB
+        }
+        reverse_proxy {
+            # Every ready API pod, from the headless Service, re-read every 5 s.
+            dynamic a sawabona-api.sawabona.svc.cluster.local 8000 {
+                refresh 5s
+            }
+            # A pod that is restarting is skipped for 10 s, and the request is
+            # retried on another for up to 5 s instead of failing.
+            fail_duration 10s
+            lb_try_duration 5s
+
+            header_up X-Edge-Auth {file./run/secrets/sawabona/edge-secret}
+            header_up CF-Connecting-IP {remote_host}
+        }
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sawabona-edge-data
+  namespace: sawabona
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sawabona-edge
+  namespace: sawabona
+spec:
+  # A cloud load balancer in production; NodePort here so a local cluster can
+  # reach it (kind maps the node's 30443 to the host).
+  type: NodePort
+  # Keeps the client's address instead of the node's, so CF-Connecting-IP is real.
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: sawabona-edge
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8443
+      nodePort: 30443
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sawabona-edge
+  namespace: sawabona
+spec:
+  replicas: 1
+  # One pod at a time: the certificate store is a ReadWriteOnce volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sawabona-edge
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sawabona-edge
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: caddy
+          image: caddy:2-alpine@sha256:f6228111e5fafa1a5238258d0858e103f10599b8d1659a146e7726681a002bb9
+          env:
+            - name: SAWABONA_DOMAIN
+              valueFrom:
+                configMapKeyRef:
+                  name: sawabona-domain
+                  key: SAWABONA_DOMAIN
+          ports:
+            - containerPort: 8443
+          readinessProbe:
+            tcpSocket: {port: 8443}
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - name: caddyfile
+              mountPath: /etc/caddy
+              readOnly: true
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
+            - name: secrets
+              mountPath: /run/secrets/sawabona
+              readOnly: true
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: sawabona-edge
+        - name: data
+          persistentVolumeClaim:
+            claimName: sawabona-edge-data
+        - name: config
+          emptyDir: {}
+        - name: secrets
+          secret:
+            secretName: sawabona-app
+            items:
+              - {key: edge-secret, path: edge-secret}
+            defaultMode: 0440

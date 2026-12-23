@@ -1,0 +1,47 @@
+# Advisories this workspace cannot act on, each with the reason it stands.
+#
+# An ignore list is a liability: it silences a real finding, and the day the
+# finding becomes actionable nothing reminds anyone. So each entry says what it
+# is, why it cannot be fixed here, and what would change that. An entry whose
+# condition no longer holds is a bug.
+#
+# Everything else was fixed by updating: fifteen advisories became two on
+# 2026-08-28 (aws-lc-sys, bytes, crossbeam-epoch, h2 0.4, rustls-webpki, time).
+
+[advisories]
+ignore = [
+    # RUSTSEC-2023-0071 — Marvin attack, timing side channel in `rsa`.
+    #
+    # NOT COMPILED. `rsa` reaches Cargo.lock through `sqlx-mysql`, which
+    # `sqlx-macros-core` lists whatever driver features are enabled. This
+    # workspace enables `postgres` and nothing else, and
+    # `cargo tree -i rsa --target all` finds no path to any of our crates.
+    # cargo-audit reads the lock file, which does not know that.
+    #
+    # Remove this entry if a MySQL driver is ever enabled — then it is real.
+    "RUSTSEC-2023-0071",
+
+    # RUSTSEC-2026-0459 — SQLite CVE-2026-119375 in the `libsqlite3-sys`
+    # bundled copy (fixed in 0.39, which no sqlx 0.8 release accepts).
+    #
+    # NOT COMPILED, for the same reason as `rsa` above: it reaches Cargo.lock
+    # through `sqlx-sqlite`, which `sqlx-macros-core` lists whatever driver is
+    # enabled, and this workspace enables `postgres` only.
+    # `cargo tree -i libsqlite3-sys --target all` finds no path. The Security
+    # Scanning workflow checks that on every run.
+    #
+    # Remove this entry if the SQLite driver is ever enabled.
+    "RUSTSEC-2026-0459",
+]
+
+# Fixed rather than listed (2026-12-02): actix-http (RUSTSEC-2026-0552/0553/
+# 0554), openssl (eight advisories, 0.10.75 -> 0.10.82), url (2026-0592), zip
+# 9.0 (2026-0548), and the yanked pin-project-lite 0.2.16 and spin 0.9.8, by
+# `cargo update`; curve25519-dalek 4 (RUSTSEC-2026-0620) by moving to
+# ed25519-dalek 3, which builds on curve25519-dalek 5.1.
+#
+# Fixed rather than listed (2026-11-06): the four `zip` 0.6 advisories
+# (RUSTSEC-2026-0367/0368/0369/0429) by moving to utoipa 6 and
+# utoipa-swagger-ui 10, which build with zip 9; and `h2` 0.3
+# (RUSTSEC-2026-0258) by building actix-web without HTTP/2, which the proxy in
+# front terminates, and reqwest 0.12.

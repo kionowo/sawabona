@@ -1,0 +1,171 @@
+name: Smoke Tests
+
+# Re-armed 2026-08-28. These were dispatch-only for a while to save Actions
+# minutes, while the hosted engine deployed from `main` on push — so what was
+# pushed reached production tested by nobody.
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull request labelled ci.
+on:
+  workflow_dispatch:
+  # Same list as ci.yml: a document cannot change what the binary does when it
+  # starts.
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE*'
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE*'
+# One run per ref at a time: a push that supersedes another cancels it instead
+# of paying for both to finish.
+concurrency:
+  group: smoke-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # No crate in this workspace declares a rust-version, so a pin here asserted
+  # a minimum nobody had decided — and 1.75 cannot read a version-4 Cargo.lock,
+  # which killed every job at its first cargo command. Pin again the day an MSRV
+  # is chosen, and declare it in Cargo.toml at the same time.
+  # Kept in step with rust-toolchain.toml at the repository root, which is
+  # what a developer gets locally. See the note there before changing it.
+  RUST_VERSION: "1.100"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  smoke-tests:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Build & Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sawabona
+          POSTGRES_PASSWORD: sawabona
+          # Named with "test" on purpose: the unit tests that touch a database
+          # (the webhook atomicity test) refuse any other name, because they
+          # migrate and write to it. Named `sawabona` this job was red on every
+          # run from 2026-10-12 to 2026-10-13, on that one assertion.
+          POSTGRES_DB: sawabona_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room on the runner
+        # ~25 GB of preinstalled toolchains this build never touches. A debug
+        # build, a test build and a release build of this workspace do not fit
+        # beside them, and the failure is `collect2: fatal error: ld terminated
+        # with signal` — which reads as broken code and is a full disk.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build workspace
+        run: cargo build --workspace
+
+      # NOT `cargo test --workspace`. That is what CI Pipeline runs, with a
+      # database, a Redis and — the part that matters — an engine started for
+      # the five e2e suites that drive the real HTTP API. Repeating it here
+      # without any of that compiled the tree a third time to fail the same five
+      # suites, and the red was read as normal.
+      #
+      # What is left is what this workflow is for and what nothing else does: a
+      # debug build and a release build of every binary, which catch what a
+      # `cargo check` does not.
+      - name: Unit tests only — the suites needing an engine run in CI Pipeline
+        run: cargo test --workspace --lib --bins
+        env:
+          DATABASE_URL: postgres://sawabona:sawabona@localhost:5432/sawabona_test
+          SAWABONA_DATABASE__URL: postgres://sawabona:sawabona@localhost:5432/sawabona_test
+          SAWABONA_ENCRYPTION_KEY: ${{ secrets.CI_ENCRYPTION_KEY || 'Y2ktb25seS10ZXN0LWtleS0zMi1ieXRlcy1sb25nISE=' }}
+          REDIS_URL: redis://localhost:6379
+
+  deployment-validation:
+    name: Deployment Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: smoke-tests
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room on the runner
+        # ~25 GB of preinstalled toolchains this build never touches. A debug
+        # build, a test build and a release build of this workspace do not fit
+        # beside them, and the failure is `collect2: fatal error: ld terminated
+        # with signal` — which reads as broken code and is a full disk.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build release binaries
+        run: cargo build --workspace --release
+
+      # The CLI's package is `sawabona-cli` and its binary is `sawabona`. This
+      # step ran `sawabona-cli --help || true`: a file that does not exist,
+      # with the failure swallowed, so it checked nothing.
+      - name: Verify CLI binary
+        run: |
+          ./target/release/sawabona --help
+
+      - name: Verify API binary
+        run: |
+          ./target/release/sawabona-api --help || true

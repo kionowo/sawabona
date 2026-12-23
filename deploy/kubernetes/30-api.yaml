@@ -1,0 +1,111 @@
+# The API, as `sawabona_app`: rows only, no schema.
+#
+# Any number of replicas: they share their rate limit and their pending
+# geometric-proof challenges through Redis (15-redis.yaml), so a challenge
+# issued by one pod is answered on any other and N pods allow the configured
+# rate, not N times it. Change `replicas` and nothing else; one is fine too.
+#
+# The Service is headless: it resolves to every ready pod, and the edge
+# spreads requests over all of them. Through a ClusterIP, one kept-alive
+# connection from the edge would pin every request to a single pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sawabona-api
+  namespace: sawabona
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: sawabona-api
+  ports:
+    - name: http
+      port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sawabona-api
+  namespace: sawabona
+spec:
+  replicas: 2
+  # A new pod is ready before an old one stops, so an upgrade drops nothing.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sawabona-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sawabona-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: sawabona:self-hosted
+          imagePullPolicy: IfNotPresent
+          # Each secret is read from its file (SAWABONA_<NAME>_FILE), never
+          # from the environment, which `kubectl describe` and every child
+          # process can see.
+          env:
+            - {name: SAWABONA_DATABASE__URL_FILE, value: /run/secrets/sawabona/database-url}
+            - {name: SAWABONA_REDIS__URL_FILE, value: /run/secrets/sawabona/redis-url}
+            - {name: SAWABONA_ENCRYPTION_KEY_FILE, value: /run/secrets/sawabona/encryption-key}
+            - {name: SAWABONA_ADMIN_API_KEY_FILE, value: /run/secrets/sawabona/admin-api-key}
+            - {name: SAWABONA_JWT__SECRET_FILE, value: /run/secrets/sawabona/jwt-secret}
+            - {name: SAWABONA_SECURITY__EDGE_SECRET_FILE, value: /run/secrets/sawabona/edge-secret}
+            - {name: SAWABONA_DATABASE__AUTO_MIGRATE, value: "false"}
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: secrets
+              mountPath: /run/secrets/sawabona
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        # Only what the API uses: not the owner's credentials, not the bare
+        # database password (its URL carries it).
+        - name: secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: sawabona-app
+                  items:
+                    - {key: database-url, path: database-url}
+                    - {key: encryption-key, path: encryption-key}
+                    - {key: admin-api-key, path: admin-api-key}
+                    - {key: jwt-secret, path: jwt-secret}
+                    - {key: edge-secret, path: edge-secret}
+              - secret:
+                  name: sawabona-redis
+                  items:
+                    - {key: url, path: redis-url}

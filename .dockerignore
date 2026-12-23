@@ -1,0 +1,14 @@
+target
+wheels
+tests
+docs
+.git
+.gitignore
+.vscode
+.devcontainer
+*.log
+*.tmp
+*.swp
+**/__pycache__
+**/*.pyc
+rustup-init.exe

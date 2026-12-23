@@ -1,0 +1,85 @@
+# CodeQL Configuration for Sawabona Projects
+# This configuration enhances security scanning with extended queries and custom rules
+
+name: "Sawabona CodeQL Config"
+
+# Use extended security queries for more comprehensive coverage
+queries:
+  - name: Extended Security Queries
+    uses: security-extended
+  - name: Security and Quality Queries
+    uses: security-and-quality
+
+# Query packs for Python-specific analysis
+packs:
+  - codeql/python-queries
+  - codeql/python-all
+
+# Paths to exclude from analysis
+paths-ignore:
+  # Test files
+  - '**/test/**'
+  - '**/tests/**'
+  - '**/*_test.py'
+  - '**/test_*.py'
+  - '**/conftest.py'
+
+  # Build artifacts
+  - '**/build/**'
+  - '**/dist/**'
+  - '**/*.egg-info/**'
+  - '**/__pycache__/**'
+  - '**/.pytest_cache/**'
+  - '**/.mypy_cache/**'
+  - '**/.ruff_cache/**'
+
+  # Documentation
+  - '**/docs/**'
+  - '**/*.md'
+
+  # Configuration files
+  - '**/.github/**'
+  - '**/.*'
+
+  # Virtual environments
+  - '**/venv/**'
+  - '**/.venv/**'
+  - '**/env/**'
+
+# Paths to explicitly include (overrides excludes)
+paths:
+  - 'sawabona/**/*.py'
+  - 'sawabona_crypto/**/*.py'
+
+# Disable specific queries that produce false positives
+# Uncomment and add query IDs as needed
+# disable-default-queries: false
+# query-filters:
+#   - exclude:
+#       id: py/unused-import
+
+# Custom query suites (if you create custom queries)
+# query-suites:
+#   - custom-security-queries.qls
+
+# Configuration for specific languages
+# python:
+#   # Python version to use for analysis
+#   version: "3.11"
+#
+#   # Additional Python packages to install for analysis
+#   # packages:
+#   #   - fastapi
+#   #   - sqlalchemy
+#   #   - pydantic
+
+# Advanced configuration
+# Enable experimental features
+# experimental:
+#   - feature-name
+
+# Increase timeout for complex queries (in seconds)
+# timeout: 1800
+
+# Memory limit for analysis (in MB)
+# ram: 4096

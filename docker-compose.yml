@@ -1,0 +1,16 @@
+services:
+  sawabona-dev:
+    image: sawabona-dev:latest
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - ${USERPROFILE}/.cargo/registry:/root/.cargo/registry:cached
+      - ${USERPROFILE}/.cargo/git:/root/.cargo/git:cached
+      - ${USERPROFILE}/.cargo/bin:/root/.cargo/bin:cached
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
