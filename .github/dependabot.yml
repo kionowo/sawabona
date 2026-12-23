@@ -46,9 +46,6 @@ updates:
       # the stored API-key hashes are produced and verified with it
       - dependency-name: "argon2"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # authentication of every JWT the engine accepts
-      - dependency-name: "jsonwebtoken"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # TOTP secrets
       - dependency-name: "base32"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]

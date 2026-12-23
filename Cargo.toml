@@ -139,7 +139,8 @@ parking_lot = "0.13"
 # Caching
 
 # JWT
-jsonwebtoken = "9.2"
+# The aws-lc-rs backend, as rustls uses: no RustCrypto `rsa` in the build.
+jsonwebtoken = { version = "10.3", features = ["aws_lc_rs"] }
 
 # JSON Schema validation (validates plan metadata at the API boundary
 # against the schema each product publishes).
