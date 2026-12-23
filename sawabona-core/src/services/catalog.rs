@@ -144,7 +144,7 @@ pub async fn create_product(pool: &Pool<Postgres>, spec: NewProduct) -> Result<P
     // A product that mints no key is not judged on the code it would mint
     // with. The rule exists because an underscore shifts a segment of a
     // licence key; where there is no key there is no segment, and refusing
-    // `lottassist` for being ten characters long would be refusing a product
+    // `acmewidget` for being ten characters long would be refusing a product
     // over the shape of something it never produces. A stated code is still
     // checked — if somebody typed one, they meant it.
     let key_slug = if spec.issues_key {
@@ -186,18 +186,18 @@ mod tests {
 
     #[test]
     fn a_product_that_mints_no_key_is_not_judged_on_a_key_code() {
-        // `lottassist` is ten characters, so it cannot be a key segment — and
+        // `acmewidget` is ten characters, so it cannot be a key segment — and
         // that is a fact about keys, which this product never mints. Refusing
         // it would be refusing a product over the shape of something it does
         // not produce.
         let spec = NewProduct {
-            slug: "lottassist".to_string(),
+            slug: "acmewidget".to_string(),
             issues_key: false,
             ..NewProduct::default()
         };
         assert!(!spec.issues_key);
         // The rule itself is unchanged for everything that DOES mint a key.
-        assert!(effective_key_slug("lottassist", None).is_err());
+        assert!(effective_key_slug("acmewidget", None).is_err());
     }
 
     #[test]

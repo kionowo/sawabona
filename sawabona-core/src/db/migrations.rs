@@ -1232,7 +1232,7 @@ async fn add_usage_right_purchases(pool: &Pool<Postgres>) -> Result<()> {
 /// being squeezed into a provider's.
 ///
 /// `store_product_mappings` is the same idea as a price mapping: only we know
-/// that `com.lottassist.premium.monthly` at Apple buys the premium plan of
+/// that `com.example.premium.monthly` at Apple buys the premium plan of
 /// this product for a month. `usage_right_store_purchases` holds the store's
 /// STABLE subscription identity — Apple's original transaction id, Google's
 /// purchase token, Huawei's subscription id — because that is the only thing
