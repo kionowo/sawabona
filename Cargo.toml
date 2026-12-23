@@ -1,0 +1,202 @@
+[workspace]
+members = [
+    "sawabona-proof",
+    "sawabona-proof-ffi",
+    "sawabona-core",
+    "sawabona-api",
+    "sawabona-cli",
+    "sawabona-payments/payment-stripe",
+    "sawabona-payments/payment-flutterwave",
+    "sawabona-payments/payment-paypal",
+    "sawabona-payments/payment-mollie",
+    "sawabona-payments/payment-pawapay",
+    "sawabona-payments/payment-paddle",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Kionowo <support@sawabona.dev>"]
+# The engine is source-available, not open source: BUSL-1.1, converting to
+# Apache-2.0 on 2030-12-23. The proof kernel is the exception and declares
+# Apache-2.0 on its own — see its LICENSE and NOTICE, and the Additional Use
+# Grant in the root LICENSE for why it is carved out.
+license = "BUSL-1.1"
+repository = "https://github.com/kionowo/sawabona"
+homepage = "https://sawabona.dev"
+# crates.io shows all three links. The documentation site is the user guide;
+# the API reference of a published crate is on docs.rs.
+documentation = "https://docs.sawabona.dev"
+
+[workspace.dependencies]
+# Internal crates. A path for a checkout, a version for a published crate:
+# cargo builds from the path here and rewrites it to the version when packaging.
+sawabona-core = { path = "sawabona-core", version = "0.1.0" }
+
+# Core dependencies
+tokio = { version = "1.40", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.157"
+serde_yaml = "0.9"
+thiserror = "2.0"
+anyhow = "1.0"
+
+# Database
+# TLS to Postgres through rustls on aws-lc-rs, the provider the HTTP clients
+# use too, so OpenSSL is linked nowhere (see `sawabona-core/src/tls.rs`).
+sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "uuid", "chrono", "json"] }
+uuid = { version = "1.10", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Configuration
+config = { version = "0.15", features = ["toml", "json"] }
+dotenv = "0.15"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Web framework (for API crate - Actix-web)
+# No `http2`: TLS and HTTP/2 end at the proxy in front (Caddy), which talks
+# HTTP/1.1 to the engine. Leaving it on linked h2 0.3 (RUSTSEC-2026-0258)
+# into a binary that never negotiates HTTP/2. Cookies and WebSockets are not
+# used either.
+actix-web = { version = "4.12", default-features = false, features = ["macros", "compress-brotli", "compress-gzip", "compress-zstd", "unicode", "compat"] }
+actix-rt = "2.11"
+actix-http = "3.11"
+actix-cors = "0.7"
+actix-web-validator = "7.0"
+validator = { version = "0.20", features = ["derive"] }
+
+# OpenAPI/Swagger documentation
+utoipa = { version = "6.0", features = ["actix_extras", "uuid", "chrono"] }
+# `vendored`: the Swagger UI files come in a crate, checked like every other
+# dependency, instead of being downloaded from GitHub by the build script
+# (with `curl`, which the image's builder does not have) on every clean build.
+utoipa-swagger-ui = { version = "10.0", features = ["actix-web", "vendored"] }
+
+# Rate limiting
+governor = "0.10"
+# Bounded LRU for a hard-capped per-IP rate-limit key store.
+hashlink = "0.12"
+# URL parsing for webhook-destination SSRF validation.
+url = "2"
+
+# Request/Response utilities
+futures = "0.3"
+
+
+# CLI (for CLI crate)
+clap = { version = "4.5", features = ["derive"] }
+miette = { version = "7.0", features = ["fancy"] }
+
+# Utilities
+regex = "1.10"
+lazy_static = "1.4"
+
+# Geometry
+nalgebra = { version = "0.33", features = ["serde-serialize"] }
+
+# Cryptography
+hmac = "0.13"
+sha2 = "0.11"
+hex = "0.4"
+hkdf = "0.13"
+rand_chacha = "0.3"
+rand = "0.8"
+aes-gcm = "0.10"
+sha1 = "0.11"
+x509-parser = "0.18"
+ring = "0.17"
+rustls = "0.23"
+# The Mozilla root store, compiled in: a client's trust does not depend on the
+# CA bundle of whatever image or host it runs on.
+webpki-roots = "1"
+base32 = "0.4"
+base64 = "0.23"
+argon2 = "0.5"
+# 3.x, not 2.x: 2.x pins curve25519-dalek 4, whose AVX-512 backend computes
+# wrong scalar multiplications (RUSTSEC-2026-0620, fixed in 5.1 only). Keys are
+# built from OS randomness with `SigningKey::from_bytes`, so the `rand_core`
+# feature 2.x carried here was never used.
+ed25519-dalek = "3"
+
+# Redis
+redis = { version = "1.0", features = ["tokio-comp", "connection-manager"] }
+async-trait = "0.1"
+
+# HTTP Client
+# rustls instead of the default native-tls (OpenSSL on Linux). The clients that
+# matter — payment providers, webhook deliveries — bring their own rustls
+# configuration from `sawabona_core::tls`; the `rustls-tls` default (ring,
+# TLS 1.2 and 1.3) only serves the plain `Client::new()` of the CLI and tests.
+reqwest = { version = "0.12", default-features = false, features = ["json", "charset", "http2", "system-proxy", "rustls-tls"] }
+
+# Synchronization
+parking_lot = "0.13"
+
+# Caching
+
+# JWT
+jsonwebtoken = "9.2"
+
+# JSON Schema validation (validates plan metadata at the API boundary
+# against the schema each product publishes).
+jsonschema = { version = "0.18", default-features = false }
+
+# Testing dependencies
+proptest = "1.4"
+criterion = { version = "0.8", features = ["html_reports"] }
+fake = { version = "5", features = ["derive", "chrono", "uuid"] }
+rstest = "0.29"
+wiremock = "0.6"
+testcontainers = "0.29"
+tokio-test = "0.4"
+
+# Config for 'cargo dist'
+[workspace.metadata.dist]
+# The preferred cargo-dist version to use in CI (Cargo.toml SemVer syntax)
+cargo-dist-version = "0.22.1"
+# CI backends to support
+ci = "github"
+# The installers to generate for each app
+installers = ["shell", "powershell"]
+# Target platforms to build apps for (Rust target-triple syntax)
+targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
+# Which actions to run on pull requests
+pr-run-mode = "plan"
+# Whether to install an updater program
+install-updater = false
+# Path that installers should place binaries in
+install-path = "CARGO_HOME"
+
+# The runner every job gets, named rather than left to a default. cargo-dist
+# 0.22 sends Linux work to ubuntu-20.04, an image GitHub has retired: a job
+# asking for it finds no machine and the release never starts. The four jobs
+# written into the workflow file are only half of it — the build matrix is
+# computed by the cargo-dist binary at run time, from this table, so editing
+# the YAML alone fixes nothing.
+#
+# 22.04 rather than a newer image: these are the binaries a customer
+# downloads, and a binary will not start against an older glibc than the one
+# it was built against. 22.04 carries glibc 2.35, under Debian bookworm's
+# 2.36 — the release our own runtime image is built on. Building on 24.04
+# (glibc 2.39) would ship binaries that refuse to start there.
+[workspace.metadata.dist.github-custom-runners]
+global = "ubuntu-22.04"
+"x86_64-unknown-linux-gnu" = "ubuntu-22.04"
+"aarch64-unknown-linux-gnu" = "ubuntu-22.04"
+
+# Argon2id is what verifies a stored API key. Unoptimised it takes seconds per
+# verification, which makes every test that authenticates with a hashed key
+# crawl; optimised it costs what it costs in production. Dev builds only.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+# The profile that 'cargo dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

@@ -1,0 +1,13 @@
+# The toolchain this workspace is built and checked with, here rather than only
+# in CI so a developer sees exactly what the gate sees.
+#
+# It is pinned, not `stable`, because the gate runs clippy with `-D warnings`:
+# every Rust release adds lints, so a floating channel turns someone else's
+# release schedule into a red build on code nobody touched.
+#
+# Raise it deliberately: bump the version, run `cargo clippy --workspace
+# --all-targets --all-features -- -D warnings`, fix what the new release found,
+# and commit the two together.
+[toolchain]
+channel = "1.100"
+components = ["clippy", "rustfmt"]

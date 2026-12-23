@@ -1,0 +1,67 @@
+# Sawabona Advanced Challenge Configuration (Rust)
+# More complex challenge logic with additional operations and constraints
+#
+# For target_set configuration, see default.yaml for detailed documentation.
+# Set it below, in `target_set`. There is no environment variable for it: this
+# file used to name SAWABONA_TARGET_SET, which no code has ever read, so an
+# operator who set it changed nothing and had no way to find out.
+
+version: "1.0"
+challenge_type: "geometric"
+# target_set: "greek"  # Uncomment to override the default
+
+parameters:
+  max_ops: 8 # More operations for higher security
+  min_ops: 3 # Minimum 3 operations
+  ttl_seconds: 60 # Shorter TTL for production
+  seed_range: [1, 10000000] # Larger seed space
+  # proof_version: single canonical protocol — must be 1 (see default.yaml for
+  #   the full description). Any other value is rejected at config validation.
+  proof_version: 1
+
+operations:
+  - type: "rotate"
+    enabled: true
+    weight: 20
+    params:
+      angles: [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330]
+
+  - type: "mirror_h"
+    enabled: true
+    weight: 15
+    params: {}
+
+  - type: "mirror_v"
+    enabled: true
+    weight: 15
+    params: {}
+
+  - type: "translate"
+    enabled: true
+    weight: 20
+    params:
+      dx_range: [-2, 2]
+      dy_range: [-2, 2]
+      dz_range: [0, 0] # Must be [0, 0]: the figures are flat, dz is not applied
+
+# No `scale` and no `shear`: the geometric proof does not apply them, and a
+# signed challenge must not claim an operation that changes nothing. Enabling
+# either is refused at load (see APPLIED_OPERATIONS in challenge/config.rs).
+
+custom_sequences:
+  enabled: false
+  sequences: []
+
+security:
+  require_signature: false # Disabled for testing (enable in production)
+  signature_key_env: "SAWABONA_CONFIG_KEY"
+  encrypt_params: false # Disabled for testing (enable in production)
+  encryption_key_env: "SAWABONA_ENCRYPT_KEY"
+  check_permissions: false # Disabled for cross-platform testing
+  required_permissions: "0600"
+
+monitoring:
+  log_challenge_generation: true
+  log_config_loads: true
+  alert_on_config_change: true
+

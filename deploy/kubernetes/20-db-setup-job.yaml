@@ -1,0 +1,105 @@
+# Run once per release, before the API: the schema as its owner, then the
+# restricted role the API uses (scripts/sql/01_app_role.sql, mounted from the
+# `sawabona-sql` ConfigMap). Both steps are idempotent. The owner password
+# exists in this pod and in postgres, nowhere else. Every secret is a file.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sawabona-db-setup
+  namespace: sawabona
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sawabona-db-setup
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # Group of the secret files; added to both containers' groups.
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: sawabona:self-hosted
+          imagePullPolicy: IfNotPresent
+          command: ["/app/sawabona", "db", "migrate"]
+          env:
+            - {name: SAWABONA_DATABASE__URL_FILE, value: /run/secrets/sawabona/database-url}
+            - {name: SAWABONA_ENCRYPTION_KEY_FILE, value: /run/secrets/sawabona/encryption-key}
+            - {name: SAWABONA_ADMIN_API_KEY_FILE, value: /run/secrets/sawabona/admin-api-key}
+            - {name: SAWABONA_JWT__SECRET_FILE, value: /run/secrets/sawabona/jwt-secret}
+            - {name: SAWABONA_SECURITY__EDGE_SECRET_FILE, value: /run/secrets/sawabona/edge-secret}
+            - {name: SAWABONA_DATABASE__AUTO_MIGRATE, value: "false"}
+          securityContext:
+            runAsUser: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: migrate-secrets
+              mountPath: /run/secrets/sawabona
+              readOnly: true
+      containers:
+        - name: app-role
+          image: postgres:15-alpine@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984
+          command: ["sh", "-c"]
+          args:
+            - >-
+              PGPASSWORD=$(cat /run/secrets/sawabona/owner-password)
+              psql -h postgres -U sawabona -d sawabona
+              -v app_password="'$(cat /run/secrets/sawabona/app-db-password)'"
+              -f /sql/01_app_role.sql
+          securityContext:
+            runAsUser: 70
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: sql
+              mountPath: /sql
+              readOnly: true
+            - name: role-secrets
+              mountPath: /run/secrets/sawabona
+              readOnly: true
+      volumes:
+        - name: sql
+          configMap:
+            name: sawabona-sql
+        # The migration connects as the owner and checks the engine's own
+        # configuration, so it gets the owner's URL and the engine secrets.
+        - name: migrate-secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: sawabona-db-owner
+                  items:
+                    - {key: database-url, path: database-url}
+              - secret:
+                  name: sawabona-app
+                  items:
+                    - {key: encryption-key, path: encryption-key}
+                    - {key: admin-api-key, path: admin-api-key}
+                    - {key: jwt-secret, path: jwt-secret}
+                    - {key: edge-secret, path: edge-secret}
+        # The role needs the owner's password to connect and the app
+        # password to set, nothing else.
+        - name: role-secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: sawabona-db-owner
+                  items:
+                    - {key: password, path: owner-password}
+              - secret:
+                  name: sawabona-app
+                  items:
+                    - {key: db-password, path: app-db-password}

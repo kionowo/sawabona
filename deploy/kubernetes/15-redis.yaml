@@ -1,0 +1,86 @@
+# What the API replicas share: rate-limit counters and pending geometric-proof
+# challenges. Both are short-lived, so nothing is written to disk and one
+# replica of Redis is enough: if it restarts, the replicas each enforce their
+# own limit until it is back, and a challenge in flight is asked again.
+#
+# The password is read from the mounted secret into a configuration held in
+# memory, never put on the command line where it would show in `ps`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: sawabona
+spec:
+  selector:
+    app.kubernetes.io/name: redis
+  ports:
+    - name: redis
+      port: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: sawabona
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7-alpine@sha256:c5d34a98396a4775e223c74e929162c35c5a2182901ba26b50ade939941ce14b
+          command: ["sh", "-c"]
+          args:
+            - >-
+              printf 'requirepass %s\nsave ""\nappendonly no\n' "$(cat /run/secrets/sawabona/password)"
+              > /tmp/redis.conf && exec redis-server /tmp/redis.conf
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "REDISCLI_AUTH=$(cat /run/secrets/sawabona/password) redis-cli ping | grep -q PONG"]
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: data
+              mountPath: /data
+            - name: secrets
+              mountPath: /run/secrets/sawabona
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+        - name: data
+          emptyDir: {}
+        - name: secrets
+          secret:
+            secretName: sawabona-redis
+            items:
+              - {key: password, path: password}
+            defaultMode: 0440

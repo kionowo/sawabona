@@ -1,0 +1,93 @@
+name: docs
+
+# The documentation site, checked on every change to it.
+#
+# Separate from the Rust CI on purpose. A full compile of this workspace is the
+# most expensive thing here and Actions minutes are a real budget on GitHub
+# Free, so that workflow does not run on prose. This job is Python only and
+# takes seconds, which is how documentation gets a gate without buying it with a
+# compile.
+#
+# `--strict` is the whole point. It fails on:
+#
+#   * a link that lands nowhere;
+#   * a file under `docs/` that no nav entry publishes — so a new document is
+#     either on the site or the build says so;
+#   * a nav entry whose file is gone.
+#
+# The unpublished-document check needs `validation.nav.omitted_files: warn` in
+# `mkdocs.yml`. Without it mkdocs reports an unpublished document at INFO and
+# exits 0, so `--strict` on its own does not catch it.
+#
+# Internal notes are not in this repository, so a published page that links to
+# one lands nowhere and fails here.
+#
+# Deployment: the same build that gates is the build that ships.
+#
+# `docs.sawabona.dev` is a Cloudflare Pages project in **direct-upload** mode,
+# and this workflow uploads to it after `--strict` passes. The alternative —
+# Cloudflare pulling from GitHub and building a second time — lets a site go
+# live that CI never validated, because the two builds are not the same build.
+#
+# A pull request builds and does NOT upload — a preview URL for a branch is not
+# worth a deploy credential in a fork's context.
+# Minutes: deploys by itself; a pull request builds only when labelled ci.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &docs_paths
+      - "docs/**"
+      - "mkdocs.yml"
+      - "mkdocs_hooks.py"            # it writes robots.txt, redirects and preview tags
+      - ".github/workflows/docs.yml"
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths: *docs_paths
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+
+      - name: Install mkdocs
+        run: pip install -r docs/requirements.txt
+
+      - name: Build the site
+        run: mkdocs build --strict -d "$PWD/site"
+
+      - name: What was built
+        run: |
+          echo "pages:"; find site -name '*.html' | sed 's|^site/||' | sort
+
+      # Only from main, and only with the secrets present: a fork's pull request
+      # sees neither, and must not be able to publish.
+      - name: Deploy to docs.sawabona.dev
+        if: >-
+          github.event_name != 'pull_request' &&
+          github.ref == 'refs/heads/main' &&
+          github.event.repository.fork == false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_DEPLOY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy site \
+            --project-name sawabona-docs --branch main --commit-dirty=true

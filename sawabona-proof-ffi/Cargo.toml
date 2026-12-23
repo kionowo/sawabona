@@ -1,0 +1,33 @@
+[package]
+name = "sawabona-proof-ffi"
+version = "0.1.0"
+edition = "2021"
+authors = ["Kionowo <support@sawabona.dev>"]
+license = "Apache-2.0"
+readme = "README.md"
+# Not on crates.io: no Rust crate depends on a C ABI, and a cdylib cannot be `cargo install`ed.
+# Native SDKs build it from this repository (`cargo build -p sawabona-proof-ffi
+# --release`); Rust code uses `sawabona-proof` directly.
+publish = false
+repository.workspace = true
+description = "Stable C ABI over the sawabona-proof kernel. One cdylib + header so native-language SDKs (Go/cgo, C#, Java/JNI, C, C++, Ada) bind the single canonical proof implementation instead of reimplementing it — same code, same byte-identical proofs as the Rust/Python/TS SDKs."
+
+[lib]
+name = "sawabona_proof_ffi"
+# cdylib + staticlib for native consumers; rlib so the in-crate KAT test can
+# call the extern "C" functions directly as a normal Rust dependency.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+# path for a checkout, version for a published crate: cargo uses the path when
+# building here and rewrites it to the version when packaging. Without the
+# version, `cargo package` refuses — a published crate cannot point at a
+# directory that only exists in this repository.
+sawabona-proof = { path = "../sawabona-proof", version = "0.1.0" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+
+[dev-dependencies]
+hex = { workspace = true }
+base64 = { workspace = true }

@@ -1,0 +1,106 @@
+[package]
+name = "sawabona-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.sawabona.dev/guides/LIBRARY-USAGE/"
+# The oldest compiler that builds this crate with its locked dependencies
+# (uuid 1.29 declares 1.89). Checked with `cargo +1.89 check -p sawabona-core
+# --all-features --locked`; raise it with that check, never by guess.
+rust-version = "1.89"
+description = "Library behind the Sawabona licensing engine: domain model, licence keys, PostgreSQL repositories, payment-provider abstraction, webhooks and the geometric-proof challenge engine"
+keywords = ["licensing", "monetization", "saas", "cryptography", "payments"]
+categories = ["authentication", "cryptography", "web-programming"]
+readme = "README.md"
+# What crates.io gets: the source, the files the build reads, the licence and
+# the README. The tests, benches and examples need the workspace around them,
+# so they stay out of the package.
+include = [
+    "/src/**",
+    "/config/challenges/*.yaml",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+    "/LICENSE-APACHE",
+]
+
+[dependencies]
+sawabona-proof = { path = "../sawabona-proof", version = "0.1.0" }
+tokio = { workspace = true }
+url = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Plan metadata is validated against the product's published JSON Schema, and
+# that rule belongs with the write, not with whichever edge happens to call it.
+jsonschema = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+sqlx = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+config = { workspace = true }
+dotenv = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+regex = { workspace = true }
+lazy_static = { workspace = true }
+nalgebra = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+rand_chacha = { workspace = true }
+rand = { workspace = true }
+redis = { workspace = true }
+async-trait = { workspace = true }
+jsonwebtoken = { workspace = true }
+utoipa = { workspace = true }
+actix-web = { workspace = true, optional = true }
+# Only for its default `net` and `signal` features. The workspace builds
+# actix-web without its defaults, and actix-server then needs actix-rt's
+# networking from somewhere: inside this workspace the API crate supplies it,
+# but `sawabona-core --features actix-web` on its own did not compile.
+actix-rt = { workspace = true, optional = true }
+aes-gcm = { workspace = true }
+hkdf = { workspace = true }
+sha1 = { workspace = true }
+x509-parser = { workspace = true }
+ring = { workspace = true }
+rustls = { workspace = true }
+webpki-roots = { workspace = true }
+webpki = { package = "rustls-webpki", version = "0.103", features = ["ring"] }
+base32 = { workspace = true }
+base64 = { workspace = true }
+argon2 = { workspace = true }
+ed25519-dalek = { workspace = true }
+miette = { workspace = true, optional = true }
+parking_lot = { workspace = true }
+reqwest = { workspace = true }
+
+[dev-dependencies]
+tokio-test = { workspace = true }
+proptest = { workspace = true }
+criterion = { workspace = true }
+fake = { workspace = true }
+rstest = { workspace = true }
+testcontainers = { workspace = true }
+wiremock = { workspace = true }
+serial_test = "4"
+# Certificates for the in-memory handshakes that test `tls.rs`.
+rcgen = "0.13"
+
+[features]
+default = []
+actix-web = ["dep:actix-web", "dep:actix-rt"]
+miette = ["dep:miette"]
+
+[[bench]]
+name = "geometry_benchmarks"
+harness = false
+
+[[bench]]
+name = "proof_benchmarks"
+harness = false

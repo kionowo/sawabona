@@ -1,0 +1,19 @@
+# CodeQL configuration for the Sawabona engine.
+#
+# Not referenced by .github/workflows/security.yml, which passes its queries
+# inline; kept as the place to add a `config-file:` should the analysis grow.
+# The Python it covers is the repository's tooling: scripts/, mkdocs_hooks.py
+# and the store-fixture generator under sawabona-core.
+
+name: "Sawabona CodeQL Config"
+
+queries:
+  - name: Extended Security Queries
+    uses: security-extended
+  - name: Security and Quality Queries
+    uses: security-and-quality
+
+paths-ignore:
+  - '**/target/**'
+  - '**/docs/**'
+  - '**/*.md'

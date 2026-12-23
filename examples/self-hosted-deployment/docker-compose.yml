@@ -1,0 +1,200 @@
+# Two database roles, so the API cannot rewrite the schema:
+#   sawabona      owns the schema; used once by `migrate` and `app-role`.
+#   sawabona_app  reads and writes rows, owns nothing; used by the API.
+# Start order: postgres, redis -> migrate -> app-role -> sawabona-api -> caddy.
+#
+# One copy of the API or several: `docker compose up -d --scale sawabona-api=3`.
+# The copies share their rate limit and their pending geometric-proof
+# challenges through redis, and caddy spreads requests over every copy it
+# finds under the name `sawabona-api`.
+#
+# Two networks, so the proxy never sees the database:
+#   data  internal, no way out: postgres, redis, migrate, app-role, sawabona-api.
+#   edge  caddy and sawabona-api; the API reaches payment providers through it.
+# Only caddy publishes ports.
+#
+# Secrets are files under ./secrets (written by ./make-secrets.sh), mounted
+# into the containers that need them and nowhere else; none is an environment
+# variable. The engine reads SAWABONA_<NAME>_FILE as the file holding
+# SAWABONA_<NAME>.
+#
+# Every container: read-only filesystem, no Linux capabilities, no privilege
+# escalation, a process limit, a non-root user. Images pinned by digest.
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp"]
+
+x-engine-secrets: &engine-secrets
+  SAWABONA_ENCRYPTION_KEY_FILE: /run/secrets/encryption-key
+  SAWABONA_ADMIN_API_KEY_FILE: /run/secrets/admin-api-key
+  SAWABONA_JWT__SECRET_FILE: /run/secrets/jwt-secret
+  SAWABONA_SECURITY__EDGE_SECRET_FILE: /run/secrets/edge-secret
+  SAWABONA_DATABASE__URL_FILE: /run/secrets/database-url
+  SAWABONA_DATABASE__AUTO_MIGRATE: "false"
+
+services:
+  postgres:
+    image: postgres:15-alpine@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984
+    <<: *hardened
+    user: "70:70"
+    tmpfs: ["/tmp", "/var/run/postgresql"]
+    pids_limit: 256
+    environment:
+      POSTGRES_DB: sawabona
+      POSTGRES_USER: sawabona
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+    secrets: [postgres-password]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sawabona"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # What the copies of the API share: rate-limit counters and pending
+  # challenges, both short-lived, so nothing is written to disk. The password
+  # is read from its file into a configuration in memory, never put on the
+  # command line where `ps` would show it.
+  redis:
+    image: redis:7-alpine@sha256:c5d34a98396a4775e223c74e929162c35c5a2182901ba26b50ade939941ce14b
+    <<: *hardened
+    user: "999:1000"
+    pids_limit: 64
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        printf 'requirepass %s\nsave ""\nappendonly no\n' "$$(cat /run/secrets/redis-password)"
+        > /tmp/redis.conf && exec redis-server /tmp/redis.conf
+    secrets: [redis-password]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis-password) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: sawabona:self-hosted
+    <<: *hardened
+    pids_limit: 64
+    entrypoint: ["/app/sawabona", "db", "migrate"]
+    environment: *engine-secrets
+    secrets:
+      - encryption-key
+      - admin-api-key
+      - jwt-secret
+      - edge-secret
+      - source: database-url-owner
+        target: database-url
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app-role:
+    image: postgres:15-alpine@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984
+    <<: *hardened
+    user: "70:70"
+    pids_limit: 32
+    secrets: [postgres-password, app-db-password]
+    volumes:
+      - ../../scripts/sql:/sql:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        PGPASSWORD=$$(cat /run/secrets/postgres-password)
+        psql -h postgres -U sawabona -d sawabona
+        -v app_password="'$$(cat /run/secrets/app-db-password)'"
+        -f /sql/01_app_role.sql
+    networks: [data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  sawabona-api:
+    image: sawabona:self-hosted
+    <<: *hardened
+    pids_limit: 512
+    environment:
+      <<: *engine-secrets
+      SAWABONA_REDIS__URL_FILE: /run/secrets/redis-url
+      SAWABONA_PUBLIC_URL: https://${SAWABONA_DOMAIN:?set SAWABONA_DOMAIN}
+    secrets:
+      - encryption-key
+      - admin-api-key
+      - jwt-secret
+      - edge-secret
+      - redis-url
+      - source: database-url-app
+        target: database-url
+    networks: [data, edge]
+    depends_on:
+      app-role:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    # Caddy's own image, with its state directories handed to an unprivileged
+    # user so it can run without root.
+    build:
+      dockerfile_inline: |
+        FROM caddy:2-alpine@sha256:f6228111e5fafa1a5238258d0858e103f10599b8d1659a146e7726681a002bb9
+        RUN chown -R 1000:1000 /data /config
+    image: sawabona-caddy:self-hosted
+    <<: *hardened
+    user: "1000:1000"
+    # Lets an unprivileged process open 80 and 443 inside this container only.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    pids_limit: 128
+    environment:
+      SAWABONA_DOMAIN: ${SAWABONA_DOMAIN:?set SAWABONA_DOMAIN}
+    secrets: [edge-secret]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    networks: [edge]
+    depends_on:
+      sawabona-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+secrets:
+  postgres-password: {file: ./secrets/postgres-password}
+  app-db-password: {file: ./secrets/app-db-password}
+  redis-password: {file: ./secrets/redis-password}
+  database-url-owner: {file: ./secrets/database-url-owner}
+  database-url-app: {file: ./secrets/database-url-app}
+  redis-url: {file: ./secrets/redis-url}
+  encryption-key: {file: ./secrets/encryption-key}
+  admin-api-key: {file: ./secrets/admin-api-key}
+  jwt-secret: {file: ./secrets/jwt-secret}
+  edge-secret: {file: ./secrets/edge-secret}
+
+networks:
+  data:
+    internal: true
+  edge: {}
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

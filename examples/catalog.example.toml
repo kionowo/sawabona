@@ -1,0 +1,59 @@
+# Example catalogue for `sawabona db seed`.
+#
+# Copy this file, replace it with YOUR products, and point the seed at it:
+#
+#     sawabona db seed --catalog path/to/catalog.toml
+#
+# Without `--catalog` the seed looks for `config/catalog.toml` and does nothing
+# if it is absent. No catalogue ships with the engine on purpose: a catalogue
+# belongs to whoever runs it.
+#
+# TOML, JSON and YAML all work — the file extension picks the parser.
+
+# ── A product ────────────────────────────────────────────────────────────────
+[[products]]
+name = "Example Orchestrator"
+# The slug is the product segment of every licence key minted for it. Keep it
+# short and lowercase; do not invent a separate abbreviation elsewhere.
+slug = "example-orchestrator"
+version = "1.0.0"
+description = "Coordinates jobs across a fleet of workers"
+# Optional. The short code licence keys carry instead of the full slug:
+# `saw_<tenant>_orc_live_…` rather than `saw_<tenant>_example-orchestrator_live_…`.
+# Omit it and the slug is used as-is.
+key_slug = "orc"
+
+  # ── Its plans ──────────────────────────────────────────────────────────────
+  [[products.plans]]
+  name = "Professional"
+  tier = "pro"
+  # Smallest currency unit (cents): 9999 = 99.99
+  price_monthly = 9999
+  max_devices = 10
+  max_api_calls = 100000
+  # Optional. Omit it to create the plan without minting anything.
+  seed_license = { max_activations = 5, duration_days = 365 }
+
+  [[products.plans]]
+  name = "Enterprise"
+  tier = "enterprise"
+  price_monthly = 29999
+  # max_devices is the machines a seat may activate. Leaving it out does NOT
+  # mean unlimited: the engine then grants ONE machine per seat and logs an
+  # error on every purchase, because choosing an activation policy is the
+  # product's call, not the engine's. Always set it.
+  max_devices = 50
+
+# ── A second product, with no starter licence ────────────────────────────────
+[[products]]
+name = "Example Knowledge Base"
+slug = "example-knowledge-base"
+version = "1.0.0"
+description = "Stores and retrieves documents for retrieval-augmented answers"
+
+  [[products.plans]]
+  name = "Starter"
+  tier = "starter"
+  price_monthly = 4900
+  max_devices = 3
+  max_api_calls = 25000
