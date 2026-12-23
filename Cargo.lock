@@ -4200,7 +4200,7 @@ dependencies = [
  "sha2 0.11.3",
  "sqlx",
  "testcontainers",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "tokio-test",
  "tracing",
@@ -4233,7 +4233,7 @@ dependencies = [
  "serde_json",
  "serial_test",
  "sqlx",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "tokio-test",
  "tracing",
@@ -4288,7 +4288,7 @@ dependencies = [
  "sha2 0.11.3",
  "sqlx",
  "testcontainers",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "tokio-test",
  "tracing",
@@ -4430,7 +4430,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "sha2 0.11.3",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
