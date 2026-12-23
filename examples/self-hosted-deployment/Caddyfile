@@ -1,0 +1,33 @@
+# The only way in. Caddy obtains and renews the certificate itself (ACME),
+# redirects HTTP to HTTPS, and forwards every request with the two headers the
+# engine trusts from its edge. Both are SET, replacing whatever the client sent:
+#   X-Edge-Auth       proves the request came through this proxy; read from
+#                     the mounted secret file, so it is never in the environment.
+#   CF-Connecting-IP  the client address, used for rate limiting and audit.
+# The engine sends its own security headers (HSTS included).
+
+{
+	admin off
+}
+
+{$SAWABONA_DOMAIN} {
+	# The engine's own JSON limit (actix-web's 2 MiB).
+	request_body {
+		max_size 2MB
+	}
+
+	reverse_proxy {
+		# Every copy of the API: Docker's DNS answers `sawabona-api` with one
+		# address per copy, re-read every 5 s, so `--scale` needs no edit here.
+		dynamic a sawabona-api 8000 {
+			refresh 5s
+		}
+		# A copy that is restarting is skipped for 10 s, and the request is
+		# retried on another for up to 5 s instead of failing.
+		fail_duration 10s
+		lb_try_duration 5s
+
+		header_up X-Edge-Auth {file./run/secrets/edge-secret}
+		header_up CF-Connecting-IP {remote_host}
+	}
+}

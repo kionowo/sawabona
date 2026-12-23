@@ -1,0 +1,10 @@
+# Every pod in this namespace must meet the "restricted" Pod Security Standard:
+# non-root, no privilege escalation, every capability dropped, seccomp on.
+# A manifest that does not is refused at admission, not discovered later.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sawabona
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

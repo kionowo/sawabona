@@ -1,0 +1,27 @@
+[package]
+name = "sawabona-payment-paddle"
+version = "0.1.0"
+edition = "2021"
+# BUSL-1.1, inherited from [workspace.package]. Without this line the crate
+# publishes with an empty licence field, whatever the LICENSE file says.
+license.workspace = true
+# Not on crates.io: an adapter is compiled into the server behind a cargo feature,
+# and nothing outside this workspace depends on it.
+publish = false
+
+[dependencies]
+sawabona-core = { workspace = true }
+async-trait = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+tokio-test = "0.4"
+wiremock = "0.6"

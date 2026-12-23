@@ -1,0 +1,283 @@
+name: CI Pipeline
+
+# Re-armed 2026-08-28. These were dispatch-only for a while to save Actions
+# minutes, while the hosted engine deployed from `main` on push — so what was
+# pushed reached production tested by nobody.
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull request labelled ci.
+on:
+  workflow_dispatch:
+  # A commit that touches only prose does not need a Rust build. This suite is
+  # the longest in the workspace — around ten minutes — and it ran on every
+  # README fix.
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE*'
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE*'
+# One run per ref at a time: a push that supersedes another cancels it instead
+# of paying for both to finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # No crate in this workspace declares a rust-version, so a pin here asserted
+  # a minimum nobody had decided — and 1.75 cannot read a version-4 Cargo.lock,
+  # which killed every job at its first cargo command. Pin again the day an MSRV
+  # is chosen, and declare it in Cargo.toml at the same time.
+  # Kept in step with rust-toolchain.toml at the repository root, which is
+  # what a developer gets locally. See the note there before changing it.
+  RUST_VERSION: "1.100"
+  CARGO_TERM_COLOR: always
+  # **Debug info does not fit on a runner.** A debug build of this workspace
+  # carries tens of gigabytes of it, and a hosted runner has around 14 GB free —
+  # so the disk filled mid-link and ld died with a bus error, which reads like a
+  # compiler crash and is a full disk. Nothing here debugs a core dump, so the
+  # information is paid for and never used.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  # Job 1: Code Quality Checks (Rust workspace)
+  code-quality:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Code Quality (Clippy & Rustfmt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room on the runner
+        # ~25 GB of preinstalled toolchains this build never touches. Removing
+        # them costs seconds and is the difference between linking and dying.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy, rustfmt
+
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Run Rustfmt
+        run: cargo fmt --all -- --check
+
+  # Job 2: Unit Tests (Rust workspace)
+  unit-tests:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # One test in `sawabona-api`'s library (the webhook atomicity test, which
+    # needs private access to the handler) opens a real database and migrates
+    # it. Without a server here it waited out the pool timeout and the job was
+    # red on every run.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: sawabona_test
+          POSTGRES_USER: sawabona_test
+          POSTGRES_PASSWORD: test123 # pragma: allowlist secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room on the runner
+        # ~25 GB of preinstalled toolchains this build never touches. Removing
+        # them costs seconds and is the difference between linking and dying.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run unit tests
+        run: cargo test --workspace --lib --bins
+        env:
+          DATABASE_URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          SAWABONA_DATABASE__URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          SAWABONA_ENCRYPTION_KEY: ${{ secrets.CI_ENCRYPTION_KEY || 'Y2ktb25seS10ZXN0LWtleS0zMi1ieXRlcy1sb25nISE=' }}
+
+      - name: Run doc tests
+        run: cargo test --workspace --doc
+
+  # Job 3: Integration Tests (Rust workspace)
+  integration-tests:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: sawabona_test
+          POSTGRES_USER: sawabona_test
+          POSTGRES_PASSWORD: test123 # pragma: allowlist secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room on the runner
+        # ~25 GB of preinstalled toolchains this build never touches. Removing
+        # them costs seconds and is the difference between linking and dying.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      # Five e2e suites drive the real HTTP API and refuse to report success
+      # without one — correctly: they would verify nothing. Nothing started an
+      # engine here, so all five were red on every run, and the job's red was
+      # read as normal. The engine is started once for the whole job.
+      #
+      # Both keys the suites send are declared TEST keys. The Stripe suite
+      # pays with a test credential (`sk_test_…`), so the licence it mints is a
+      # test-environment licence, and since 6efeb91 a live key may not read
+      # one. A key left live would get 403 on the very licence it just bought.
+      - name: Start the engine for the e2e suites
+        run: |
+          set -euo pipefail
+          cargo build --bin sawabona-api
+          SAWABONA_DATABASE__URL="$E2E_DB" \
+          SAWABONA_DATABASE__AUTO_MIGRATE=true \
+          SAWABONA_SERVER__HOST=127.0.0.1 \
+          SAWABONA_SERVER__PORT=8888 \
+          SAWABONA_ADMIN_API_KEY="$SAWABONA_ADMIN_API_KEY" \
+          SAWABONA_STRIPE_WEBHOOK_SECRET="$SAWABONA_STRIPE_WEBHOOK_SECRET" \
+          SAWABONA_ENCRYPTION_KEY="$SAWABONA_ENCRYPTION_KEY" \
+          SAWABONA_API_KEYS__TEST_KEYS="$SAWABONA_ADMIN_API_KEY,test-admin-key" \
+            ./target/debug/sawabona-api &
+          # Wait for /health rather than sleeping: a fixed sleep is either too
+          # short on a slow runner or wasted on a fast one, and the failure it
+          # produces names the tests rather than the wait.
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8888/health >/dev/null 2>&1; then
+              echo "engine up after ${i}s"
+              # The adversarial suite sends a webhook with a deliberately wrong
+              # signature and expects 401. Without a provider row the engine
+              # cannot check one and answers 500 — it does not KNOW the
+              # signature is wrong, so 401 would be a claim it cannot make.
+              # Seeding one is the fixture that test needs, not a workaround.
+              curl -fsS -X PUT http://127.0.0.1:8888/api/v1/admin/payments/providers/stripe \
+                -H "Authorization: ApiKey $SAWABONA_ADMIN_API_KEY" \
+                -H "Content-Type: application/json" \
+                -d "{\"api_key\":\"sk_test_ci_only\",\"webhook_secret\":\"$SAWABONA_STRIPE_WEBHOOK_SECRET\",\"enabled\":true}"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "engine did not answer /health within 60s" >&2
+          exit 1
+        env:
+          E2E_DB: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          SAWABONA_ADMIN_API_KEY: ci-admin-key-not-a-secret
+          SAWABONA_STRIPE_WEBHOOK_SECRET: whsec_ci_only_not_a_secret
+          SAWABONA_ENCRYPTION_KEY: ${{ secrets.CI_ENCRYPTION_KEY || 'Y2ktb25seS10ZXN0LWtleS0zMi1ieXRlcy1sb25nISE=' }}
+          # The e2e suite names this id when it checks that a transfer to the
+          # tenant already holding a licence is refused. It became configurable
+          # on 2026-08-05 and defaults to `default-tenant`; the suite predates
+          # that and asserts the old value.
+          SAWABONA_TENANCY__DEFAULT_TENANT: deftnt
+
+      - name: Run integration tests
+        # Every provider, as the image ships them: a test of one provider must
+        # not fail, or be skipped, because the build left it out.
+        run: cargo test --workspace --tests --features sawabona-api/all-providers
+        env:
+          DATABASE_URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          SAWABONA_DATABASE__URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          # Same values the engine above was started with: the e2e suites
+          # authenticate against it, and a mismatch reads as an auth bug.
+          SAWABONA_ADMIN_API_KEY: ci-admin-key-not-a-secret
+          SAWABONA_STRIPE_WEBHOOK_SECRET: whsec_ci_only_not_a_secret
+          # The payment-account tests store REAL ciphertext and refuse to invent
+          # a key — correctly, since a test that encrypts with a fallback proves
+          # nothing about encryption. Without it here, twelve of them failed on
+          # every run and the job's red was read as normal.
+          #
+          # Generated per run: nothing is persisted between jobs, so a fresh key
+          # is exactly right and there is no secret to manage.
+          SAWABONA_ENCRYPTION_KEY: ${{ secrets.CI_ENCRYPTION_KEY || 'Y2ktb25seS10ZXN0LWtleS0zMi1ieXRlcy1sb25nISE=' }}
+          REDIS_URL: redis://localhost:6379
+          # Activates the gated RedisChallengeStorage integration suite.
+          SAWABONA_TEST_REDIS_URL: redis://localhost:6379
+

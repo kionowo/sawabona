@@ -1,0 +1,11 @@
+{
+  "_comment": "The public keys the hosted engine signs entitlements with. Every Sawabona SDK embeds exactly these as its default trust anchors for the hosts below. Read from https://api.sawabona.dev/api/v1/catalog/public-key on 2026-12-14. Rotating: add the new key here and in every SDK, release, wait for adoption, then remove the old one.",
+  "hosts": ["api.sawabona.dev"],
+  "keys": [
+    {
+      "kid": "ed25519-catalog-1",
+      "algorithm": "Ed25519",
+      "public_key_b64": "wgojmtGrKj6wPEg6f+edNf2Ughlc+gJ2hC0f0mi5PDo="
+    }
+  ]
+}

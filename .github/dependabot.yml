@@ -1,0 +1,81 @@
+# Dependabot configuration — Rust workspace.
+#
+# Rewritten for the Rust implementation (the previous file targeted the
+# pre-Rust Python codebase: pip / fastapi / sqlalchemy / a `/sawabona`
+# directory — all gone). Three ecosystems, each grouped into a single PR so
+# version bumps don't arrive one-at-a-time. Scheduled monthly to stay quiet;
+# *security* updates are exempt from the schedule and still arrive immediately.
+# See: https://docs.github.com/code-security/dependabot
+
+version: 2
+
+updates:
+  # Rust crates (the actual application dependencies). This is the one that
+  # matters for security — it was missing entirely before.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "rust"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      # All non-breaking crate bumps in one PR; majors come on their own.
+      cargo-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    # Held until after 0.1.0, on purpose. rand 0.10 changes the RNG traits the
+    # proof kernel draws its challenges with, and that kernel must produce the
+    # same bytes in all nine SDKs; validator 0.21 changes the derive every
+    # request type is validated with. Each is a migration with its own review.
+    ignore:
+      - dependency-name: "rand"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "validator"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    # Also held, same reason: argon2 0.6 changes the password-hash API the
+    # stored API-key hashes are produced and verified with, and sqlx 0.9 audits
+    # every dynamic query — a database-layer migration, not a bump.
+      - dependency-name: "argon2"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "sqlx"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # GitHub Actions — the CI building blocks (checkout, cache, setup-node…).
+  # Grouped so all bumps land as ONE PR instead of five.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "chore(ci)"
+      include: "scope"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Docker base image (root Dockerfile).
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(docker)"
+    groups:
+      docker:
+        patterns:
+          - '*'

@@ -1,0 +1,98 @@
+name: Coverage
+
+# Weekly, plus on demand — not on every push.
+#
+# Coverage gates nothing here, and it is the most expensive job in the estate:
+# tarpaulin recompiles the whole workspace with instrumentation, which is a
+# fourth full build on top of the three a push already pays for.
+#
+# It also could not finish. On a runner with 35 GB free after cleanup, the
+# instrumented link died with `collect2: fatal error: ld terminated with
+# signal 7 [Bus error]` — a full disk wearing a linker's clothes. Line-table
+# debug info is what tarpaulin needs and is a fraction of the size.
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull request labelled ci.
+on:
+  workflow_dispatch:
+env:
+  RUST_VERSION: "1.100"
+  CARGO_TERM_COLOR: always
+  # Tarpaulin maps counters to lines; it does not need full debug info, and
+  # full debug info is what fills the disk.
+  CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  coverage:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Code Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: sawabona_test
+          POSTGRES_USER: sawabona_test
+          POSTGRES_PASSWORD: test123 # pragma: allowlist secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Install cargo-tarpaulin
+        run: cargo install cargo-tarpaulin --locked
+
+      # `--lib --bins`, and the omission is deliberate rather than quiet.
+      #
+      # The five `e2e_*` suites in sawabona-core drive a real HTTP engine on
+      # :8888. CI Pipeline starts one for them; this job never did, so those
+      # tests failed here on every run and the number produced was coverage of a
+      # workspace whose integration tests had all errored. A measurement taken
+      # from a failed run is worse than none.
+      #
+      # What is measured is the unit tests — 708 of them. What is not measured
+      # is anything only an e2e suite reaches, and that is the gap to close by
+      # starting an engine here the day the number needs to include them.
+      - name: Run tests with coverage
+        run: cargo tarpaulin --workspace --lib --bins --out xml --output-dir coverage/
+        env:
+          DATABASE_URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          SAWABONA_DATABASE__URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
+          REDIS_URL: redis://localhost:6379
+          SAWABONA_TEST_REDIS_URL: redis://localhost:6379
+          # The payment tests store real ciphertext and refuse to invent a key.
+          # Without it twelve of them fail, which is a coverage number about the
+          # environment rather than the code.
+          SAWABONA_ENCRYPTION_KEY: ${{ secrets.CI_ENCRYPTION_KEY || 'Y2ktb25seS10ZXN0LWtleS0zMi1ieXRlcy1sb25nISE=' }}
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: coverage/

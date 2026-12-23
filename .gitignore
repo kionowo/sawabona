@@ -1,0 +1,211 @@
+# ============================================================================
+# Rust Build Artifacts
+# ============================================================================
+/target/
+target/
+**/target/
+# Cargo.lock is COMMITTED and must stay committed.
+#
+# This is a workspace of binaries — an engine, an API server, a CLI — not a
+# library, so a reproducible build is the point: the lock file is what makes two
+# builds of one commit produce the same binary. The Dockerfile copies it
+# (`COPY Cargo.toml Cargo.lock ./`) to warm the dependency layer, and an image
+# built without it resolves fresh versions at build time, which is how a
+# published release differs from the one that was tested.
+#
+# The ignore line that used to sit here had no effect — git ignores nothing
+# already tracked — but it said the opposite of the rule to everyone who read
+# it, and a `git rm --cached` done in good faith would have broken the image
+# with no warning.
+**/*.rs.bk
+*.pdb
+
+# ============================================================================
+# IDEs and Editors
+# ============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.iml
+.vscode-settings.json
+.vscode-launch.json
+.vscode-extensions.json
+
+# ============================================================================
+# Environment and Configuration
+# ============================================================================
+.env
+.env.local
+.env.*.local
+.env.production.example
+
+# ============================================================================
+# Logs
+# ============================================================================
+*.log
+logs/
+build.log
+build_output.txt
+build_output2.txt
+build_output3.txt
+test_output.txt
+
+# ============================================================================
+# Database
+# ============================================================================
+*.db
+*.sqlite
+*.sqlite3
+sawabona.db
+
+# ============================================================================
+# Security
+# ============================================================================
+*.pem
+*.key
+*.crt
+
+# ============================================================================
+# Temporary files
+# ============================================================================
+*.tmp
+*.bak
+.cache/
+
+# ============================================================================
+# OS-specific
+# ============================================================================
+.DS_Store
+Thumbs.db
+
+# ============================================================================
+# Installer files
+# ============================================================================
+rustup-init.exe
+
+# ============================================================================
+# DWP OPEN-SOURCE POLICY
+# ============================================================================
+# The DWP geometric proof algorithm and geometric primitives are part of the
+# open-source Sawabona core. They MUST be committed to the public repository
+# so that the algorithm and protocol remain auditable.
+#
+# Only secrets, HSM integration, and proprietary enterprise crypto live in the
+# separate sawabona-crypto package and should NEVER be committed here.
+# ============================================================================
+
+# ============================================================================
+# Testing
+# ============================================================================
+test_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# ============================================================================
+# DWP OPEN-SOURCE POLICY
+# ============================================================================
+# The DWP geometric proof algorithm and geometric primitives are part of the
+# open-source Sawabona core. They MUST be committed to the public repository
+# so that the algorithm and protocol remain auditable.
+#
+# Only secrets, HSM integration, and proprietary enterprise crypto live in the
+# separate sawabona-crypto package and should NEVER be committed here.
+# ============================================================================
+
+# ============================================================================
+# Dashboard (React/Node.js) - if included
+# ============================================================================
+
+# Dashboard build artifacts
+dashboard/dist/
+dashboard/build/
+
+# Dashboard dependencies
+dashboard/node_modules/
+
+# Dashboard environment files (local overrides)
+dashboard/.env.local
+dashboard/.env.development.local
+dashboard/.env.production.local
+
+# Dashboard logs
+dashboard/*.log
+dashboard/npm-debug.log*
+dashboard/yarn-debug.log*
+dashboard/yarn-error.log*
+dashboard/pnpm-debug.log*
+
+# Dashboard test coverage
+dashboard/coverage/
+
+# Dashboard IDE files
+dashboard/.vscode/
+dashboard/.idea/
+
+# Dashboard cache
+dashboard/.vite/
+
+# Node.js lock files (global)
+*.lock
+# ...but never Cargo.lock: the image build copies it, and `railway up` drops
+# every file an ignore rule matches, tracked or not. Its absence failed the
+# engine's build with "/Cargo.lock": not found on 2026-09-15.
+!Cargo.lock
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# A built wheel is a release artefact, not a source file: one sat tracked
+# here for months, 5.8 MB of a stale SDK build nothing referenced.
+/wheels/
+
+# Tool state / runtime artifacts
+dump.rdb
+coverage/
+sawabona-python/.venv/
+sawabona-python/tests/__pycache__/
+
+# An operator's own catalogue for `db seed`. Never committed: it belongs to
+# whoever runs the engine, and the repo ships only examples/catalog.example.toml.
+config/catalog.toml
+config/catalog.json
+config/catalog.yaml
+config/catalog.yml
+
+# .env.test is GENERATED by scripts/setup_test_licenses.py, and credentials
+# belong in the environment rather than in a file here. .env.test.template
+# lists every variable with the secret values blank.
+.env.test
+
+# The mkdocs build output. Cloudflare Pages builds it; nothing commits it.
+site/
+
+# Python bytecode, anywhere. A pattern scoped to one directory (this file
+# carried `sawabona-python/tests/__pycache__/`) ignores nothing elsewhere, which
+# is how a .pyc from the mkdocs hook reached a commit.
+__pycache__/
+*.py[cod]
+
+# wrangler writes a deploy cache here. Not source.
+.wrangler/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# graft's local wiring (`graft init`) — regenerable, and not distributed.
+/.ignore
+/.mcp.json
+/.claude/settings.json
+/.claude/settings.local.json
+/.claude/helpers/
+/.claude/skills/graft/
+
+# The stores signature tests include a throw-away RSA key generated for them
+# (its public half is test_jwks.json). It is not a credential: CI was red for
+# three weeks because the rule above hid it from every clone.
+!sawabona-core/src/services/stores/testdata/test_rsa_key.pem

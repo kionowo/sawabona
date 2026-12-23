@@ -1,0 +1,49 @@
+{
+  "name": "Sawabona Rust Development",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "vadimcn.vscode-lldb",
+        "serayuzgur.crates",
+        "tamasfe.even-better-toml"
+      ],
+      "settings": {
+        "rust-analyzer.check.command": "clippy",
+        "rust-analyzer.checkOnSave.command": "clippy",
+        "[rust]": {
+          "editor.formatOnSave": true,
+          "editor.defaultFormatter": "rust-lang.rust-analyzer"
+        },
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+  "postCreateCommand": "cargo build --release 2>&1 | tail -20",
+  "remoteUser": "root",
+  "workspaceFolder": "/workspace",
+  "mounts": [
+    "source=${localEnv:USERPROFILE}/.cargo/registry,target=/root/.cargo/registry,type=bind,consistency=cached",
+    "source=${localEnv:USERPROFILE}/.cargo/git,target=/root/.cargo/git,type=bind,consistency=cached",
+    "source=${localEnv:USERPROFILE}/.cargo/bin,target=/root/.cargo/bin,type=bind,consistency=cached"
+  ],
+  "forwardPorts": [3000, 8000, 8080],
+  "portsAttributes": {
+    "3000": {
+      "label": "Application",
+      "onAutoForward": "notify"
+    },
+    "8000": {
+      "label": "API Server",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Web",
+      "onAutoForward": "notify"
+    }
+  }
+}

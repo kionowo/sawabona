@@ -1,0 +1,114 @@
+# The Sawabona documentation site.
+#
+# `nav` is the authority on what ships: a document under `docs/` that is not
+# listed here fails the build (`--strict`), and so does a link that lands
+# nowhere or a nav entry whose file is gone. Internal records of how the engine
+# was built are not in this repository at all, so they can reach neither the
+# site nor a clone.
+#
+# Published at `docs.sawabona.dev`, uploaded by `.github/workflows/docs.yml`
+# from the same build that gates the change. A site config that nothing builds
+# rots unnoticed: it can sit broken for months because nothing ever built it.
+site_name: Sawabona
+site_description: Licensing and payments — issue licences, sell against them, and verify every proof offline.
+site_url: https://docs.sawabona.dev/
+repo_url: https://github.com/kionowo/sawabona
+edit_uri: ""
+
+docs_dir: docs
+
+# Makes the lowercase form of every page URL work; see the file for why.
+hooks:
+  - mkdocs_hooks.py
+
+# `--strict` alone does NOT catch a document that no nav entry publishes: mkdocs
+# reports it at INFO and exits 0. Verified 2026-08-26. These promote it to a
+# warning, which `--strict` then turns into a failure — so a new document is
+# either on the site or the build says so, and a page that quietly stops being
+# reachable is a red build rather than a page nobody visits.
+#
+# `anchors: warn` is a third one that is INFO by default: a link to a heading
+# that does not exist reports at INFO and exits 0: a page can point at an
+# anchor spelled with two hyphens where mkdocs writes one, and every build stays
+# green.
+validation:
+  anchors: warn
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+
+  - Start here:
+      - Getting started: GETTING-STARTED.md
+      - Reference: REFERENCE.md
+      - License service guide: guides/LICENSE-SERVICE-GUIDE.md
+
+  - Selling your software:
+      - Selling with Sawabona: guides/ISV-ONBOARDING.md
+      - Payment provider integration: guides/PAYMENT-PROVIDER-INTEGRATION.md
+      - Payment architecture: payments.md
+
+  - Reference:
+      - Architecture: ARCHITECTURE.md
+      - Quick reference: reference/QUICK-REFERENCE.md
+      - Environment variables: reference/ENV-VARS-REFERENCE.md
+      - API reference: reference/API-REFERENCE.md
+      - API schemas: reference/API-SCHEMAS.md
+      - CLI reference: reference/CLI-REFERENCE.md
+      - Refusal codes: reference/REFUSAL-CODES.md
+
+  - Client SDKs:
+      - The nine SDKs: SDKS.md
+      - Using sawabona-core as a library: guides/LIBRARY-USAGE.md
+
+  - Running it yourself:
+      - Deployment: guides/DEPLOYMENT-GUIDE.md
+      - Production security checklist: security/PRODUCTION-SECURITY-CHECKLIST.md
+      - Secrets management: security/SECRETS-MANAGEMENT-GUIDE.md
+      - Security hardening: security/SECURITY-HARDENING.md
+      - Encryption at rest: security/ENCRYPTION-AT-REST.md
+
+  - Working on Sawabona:
+      - Developer guide: contributing/DEVELOPER-GUIDE.md
+      - Testing: contributing/TESTING-GUIDE.md
+      - Project structure: contributing/PROJECT-STRUCTURE.md
+
+  - Verifying what it produced:
+      - How Geometric Proof works: GEOMETRIC-PROOF-EXPLAINED.md
+      - Geometric Proof specification: security/GEOMETRIC-PROOF.md
+      - Entitlement signing (Ed25519): security/ENTITLEMENT-SIGNING-ED25519.md
+      - Threat model: security/THREAT-MODEL.md
+      - Security overview: security/SECURITY-OVERVIEW.md
+      - Public algorithms, private keys: security/OPEN-SOURCE-SECURITY.md
+      - Greek figures: targets/GREEK-TARGETS.md
+      - Zodiac figures: targets/ZODIAC-TARGETS.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Switch to light mode}
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight: {anchor_linenums: true}

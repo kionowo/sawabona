@@ -1,0 +1,45 @@
+[server]
+host = "127.0.0.1"  # development listens on this machine only (config.rs refuses otherwise)
+port = 8000
+environment = "development"
+
+[database]
+url = "postgres://postgres:postgres@db:5432/sawabona"
+max_connections = 10
+connection_timeout = 30
+
+[logging]
+level = "info"
+json = false
+
+[jwt]
+secret = "test-jwt-secret-for-development"
+
+[tenancy]
+# default_tenant is intentionally absent: it falls back to the compiled
+# helper, which reads DEFAULT_TENANT_ID. Pinning it here made this file a
+# fifth copy of a value four products already had to agree on.
+
+[api_keys]
+# TWO fixtures, because two privileges are two things.
+#
+# `keys` gets a caller past the auth middleware. The management routes (create
+# product / plan / license, transfer) then call `require_admin`, which reads
+# `admin_keys` and nothing else. Shipping only a standard key made every
+# documented quick-start step answer 401 with a key this file itself provided,
+# and the docs blamed a missing header rather than a missing privilege.
+#
+# **`test-admin-key` is the STANDARD key, despite its name.** The whole e2e
+# suite depends on it: `test_transfer_non_admin_403` sends it precisely to check
+# that a non-admin is refused. Promoting it to `admin_keys` does not make that
+# test fail loudly — it makes the transfer SUCCEED, and the suite then reports a
+# 201 where it wanted a 403. Renaming it would touch five e2e files, so the name
+# stays and this comment is the warning.
+#
+# `test-operator-key` is the admin fixture, and the one the docs use.
+#
+# Development only. A deployed instance sets SAWABONA_API_KEYS__ADMIN_KEYS or
+# SAWABONA_ADMIN_API_KEY; `config.rs` refuses to boot outside development with
+# either of these values, because both are public in this repository.
+keys = ["test-admin-key", "test-operator-key"]
+admin_keys = ["test-operator-key"]

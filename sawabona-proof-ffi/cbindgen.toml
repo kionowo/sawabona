@@ -1,0 +1,19 @@
+# Regenerate the C header with:  cbindgen --config cbindgen.toml --output include/sawabona_proof.h
+# The committed include/sawabona_proof.h is the canonical contract; this config
+# exists so the header can be regenerated/verified, not as a build step.
+language = "C"
+include_guard = "SAWABONA_PROOF_H"
+pragma_once = false
+tab_width = 4
+style = "type"
+cpp_compat = true
+
+[defines]
+"target_os = windows" = "_WIN32"
+
+[export]
+prefix = ""
+include = ["SAWABONA_OK", "SAWABONA_ERR_NULL_ARG", "SAWABONA_ERR_UTF8", "SAWABONA_ERR_PROTOCOL", "SAWABONA_ERR_COMPUTE", "SAWABONA_PROOF_VERSION"]
+
+[parse]
+parse_deps = false
