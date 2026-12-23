@@ -115,7 +115,7 @@ rustls = "0.23"
 webpki-roots = "1"
 base32 = "0.4"
 base64 = "0.22"
-argon2 = "0.5"
+argon2 = "0.6"
 # 3.x, not 2.x: 2.x pins curve25519-dalek 4, whose AVX-512 backend computes
 # wrong scalar multiplications (RUSTSEC-2026-0620, fixed in 5.1 only). Keys are
 # built from OS randomness with `SigningKey::from_bytes`, so the `rand_core`
