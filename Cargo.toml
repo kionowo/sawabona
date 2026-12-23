@@ -50,7 +50,7 @@ uuid = { version = "1.10", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 
 # Configuration
-config = { version = "0.14", features = ["toml", "json"] }
+config = { version = "0.15", features = ["toml", "json"] }
 dotenv = "0.15"
 
 # Logging
