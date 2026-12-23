@@ -149,7 +149,7 @@ jsonschema = { version = "0.18", default-features = false }
 proptest = "1.4"
 criterion = { version = "0.5", features = ["html_reports"] }
 fake = { version = "2.9", features = ["derive", "chrono", "uuid"] }
-rstest = "0.18"
+rstest = "0.29"
 wiremock = "0.6"
 testcontainers = "0.15"
 tokio-test = "0.4"
