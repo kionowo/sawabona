@@ -147,7 +147,7 @@ jsonschema = { version = "0.18", default-features = false }
 
 # Testing dependencies
 proptest = "1.4"
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion = { version = "0.8", features = ["html_reports"] }
 fake = { version = "2.9", features = ["derive", "chrono", "uuid"] }
 rstest = "0.29"
 wiremock = "0.6"
