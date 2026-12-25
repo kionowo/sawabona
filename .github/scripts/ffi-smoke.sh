@@ -38,6 +38,10 @@ esac
 # Word splitting is the point: the file is a linker argument list.
 read -r -a native_libs < "$stage/lib/native-static-libs.txt"
 echo "native-static-libs: ${native_libs[*]}"
+# The file ships to SDK packagers verbatim: it must be a clean argument list.
+allowed='^[A-Za-z0-9_.:/+= -]+$'
+[[ "${native_libs[*]}" =~ $allowed ]] \
+  || { echo "lib/native-static-libs.txt holds unexpected characters" >&2; exit 1; }
 
 echo "== static: smoke.c + libsawabona_proof_ffi.a + native-static-libs"
 "$cc" -std=c99 -Wall -Wextra -Werror -I"$stage/include" "$src" \

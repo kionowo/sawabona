@@ -135,6 +135,7 @@ jobs:
           $src = (Resolve-Path 'sawabona-proof-ffi\smoke\smoke.c').Path
           $native = (Get-Content (Join-Path $lib 'native-static-libs.txt') -Raw).Trim()
           Write-Host "native-static-libs: $native"
+          if ($native -cnotmatch '^[A-Za-z0-9_.:/+= -]+$') { throw 'lib/native-static-libs.txt holds unexpected characters' }
           $work = Join-Path $env:RUNNER_TEMP 'ffi-smoke'
           New-Item -ItemType Directory -Force "$work\static", "$work\shared" | Out-Null
 

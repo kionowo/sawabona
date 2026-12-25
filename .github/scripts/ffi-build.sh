@@ -60,10 +60,22 @@ mkdir -p "$dist"
 # The touch forces the re-link even when a previous run left it fresh, so the
 # note below is always printed.
 touch "$crate_dir/src/lib.rs"
-cargo rustc --release --locked -p sawabona-proof-ffi --target "$target" --lib -- \
+# Colour off: the workflow sets CARGO_TERM_COLOR=always, and rustc then wraps
+# the note in ANSI escapes that end up inside the last library name
+# (`msvcrt\e[0m`, `-lc\e[0m`), which no linker can find.
+CARGO_TERM_COLOR=never cargo rustc --color never --release --locked \
+  -p sawabona-proof-ffi --target "$target" --lib -- \
   --print native-static-libs ${extra[@]+"${extra[@]}"} 2>&1 | tee "$log"
-native_libs=$(sed -n 's/.*native-static-libs: //p' "$log" | tail -n 1 | tr -d '\r')
+# Escapes are stripped again here in case colour is forced some other way.
+esc=$(printf '\033')
+native_libs=$(sed -n 's/.*native-static-libs: //p' "$log" | tail -n 1 \
+  | sed "s/${esc}\[[0-9;]*[A-Za-z]//g" | tr -d '\r')
 [[ -n "$native_libs" ]] || { echo "rustc printed no native-static-libs note" >&2; exit 1; }
+# A linker argument list: library names, flags, paths. Anything else (an
+# escape that slipped through, a stray quote) fails here, not at link time.
+allowed='^[A-Za-z0-9_.:/+= -]+$'
+[[ "$native_libs" =~ $allowed ]] \
+  || { echo "unexpected characters in native-static-libs: $(printf '%q' "$native_libs")" >&2; exit 1; }
 
 out="${CARGO_TARGET_DIR:-target}/$target/release"
 rm -rf "$stage"
