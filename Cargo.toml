@@ -38,11 +38,13 @@ sawabona-core = { path = "sawabona-core", version = "0.1.0" }
 tokio = { version = "1.40", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0.157"
-serde_yaml = "0.9"
-# The proof kernel reads YAML target-set files with this instead of serde_yaml
-# (deprecated, on the unmaintained unsafe-libyaml): pure Rust, YAML 1.2, and
-# configured in `sawabona-proof/src/targets/config.rs` to read every file the
-# way serde_yaml 0.9 did (pinned by `sawabona-proof/tests/yaml_reading.rs`).
+# YAML is read with this instead of serde_yaml (deprecated, on the unmaintained
+# unsafe-libyaml): pure Rust, YAML 1.2, and configured to read every file the
+# way serde_yaml 0.9 did — the proof kernel's target-set files in
+# `sawabona-proof/src/targets/config.rs` (pinned by
+# `sawabona-proof/tests/yaml_reading.rs`), core's challenge configurations in
+# `sawabona-core/src/challenge/config.rs` (pinned by
+# `sawabona-core/tests/yaml_reading.rs`).
 serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize", "serialize"] }
 thiserror = "2.0"
 anyhow = "1.0"

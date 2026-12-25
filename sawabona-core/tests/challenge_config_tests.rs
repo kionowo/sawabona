@@ -2,6 +2,20 @@ use sawabona_core::challenge::config::*;
 use serde_json::json;
 use std::collections::HashMap;
 
+/// Read a configuration the way the engine does: from a file, through
+/// `ChallengeConfig::from_yaml_file`, which also validates it.
+fn read_yaml(yaml: &str) -> ChallengeConfig {
+    let path = std::env::temp_dir().join(format!(
+        "sawabona-challenge-config-test-{}-{}.yaml",
+        std::process::id(),
+        yaml.len()
+    ));
+    std::fs::write(&path, yaml).unwrap();
+    let config = ChallengeConfig::from_yaml_file(&path);
+    let _ = std::fs::remove_file(&path);
+    config.unwrap()
+}
+
 #[test]
 fn test_challenge_config_validation_valid() {
     let mut params = HashMap::new();
@@ -122,10 +136,11 @@ operations:
   - type: "rotate"
     enabled: true
     weight: 25
-    params: {}
+    params:
+      angles: [90]
 "#;
 
-    let config: ChallengeConfig = serde_yaml::from_str(yaml).unwrap();
+    let config = read_yaml(yaml);
     assert_eq!(config.target_set, "greek");
 }
 
@@ -186,7 +201,7 @@ monitoring:
   alert_on_config_change: true
 "#;
 
-    let config: ChallengeConfig = serde_yaml::from_str(yaml).unwrap();
+    let config = read_yaml(yaml);
     assert_eq!(config.version, "1.0");
     assert_eq!(config.challenge_type, "geometric");
     assert_eq!(config.target_set, "zodiac");

@@ -2,10 +2,108 @@
 //!
 //! Provides serde-based configuration for challenge generation including
 //! operation definitions, parameters, and security settings.
+//!
+//! A configuration file is YAML, read by `serde-saphyr` (pure Rust, YAML 1.2)
+//! configured by `yaml_options` to read every file exactly as `serde_yaml` 0.9
+//! did when it was core's YAML library. `tests/yaml_reading.rs` pins that, case
+//! by case, against what `serde_yaml` produced.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
+
+/// How a challenge configuration file is read: the rules of `serde_yaml` 0.9.
+///
+/// The same rules as the proof kernel's target-set reader
+/// (`sawabona-proof/src/targets/config.rs`, which documents each one), plus
+/// those that only matter for the field types a challenge configuration has
+/// and a target set does not — `bool`, and the untyped `serde_json::Value` of
+/// `params` and custom sequences. Duplicated rather than shared so the
+/// published kernel does not expose `serde-saphyr` in its API; keep the two in
+/// step.
+///
+/// `serde-saphyr`'s defaults differ from `serde_yaml` in ways that change what
+/// a file means, so each departure is switched off here:
+///
+/// * a repeated key is handed to the visitor, as `serde_yaml` did: a repeated
+///   field is refused, a repeated `params` key keeps the last value;
+/// * `<<` is an ordinary key, never a merge (`serde_yaml` did not merge);
+/// * a plain `~`, `null` or empty value read into a string is that text;
+/// * an integer with a leading zero (`030`), an underscore (`1_000`) or an
+///   upper-case radix prefix (`0X18`) is not a number;
+/// * a `!!binary` value read into a string is its text, not decoded;
+/// * a standard tag on a field name (`!!str version:`) is accepted, and a
+///   block scalar without an indentation indicator needs at least one column,
+///   as in libyaml;
+/// * only `true`/`false` (in three casings) are booleans: `yes`, `no`, `on`,
+///   `off` are refused for a `bool` and stay text in a `serde_json::Value`;
+/// * a tag `serde-saphyr` does not know (`!foo`) is refused, as `serde_yaml`
+///   refused it in `params` and custom sequences, rather than dropped.
+///
+/// What no option reproduces is refused instead of read differently:
+///
+/// * `.inf`, `.nan` and a number too large for `f64` (`1e999`) in a
+///   `serde_json::Value`: `serde_yaml` read the first two as `null` and the
+///   last as the text `"1e999"`, and no policy gives both;
+/// * U+0085, U+2028 and U+2029 written raw, and a U+FEFF anywhere but at the
+///   start of the file before a blank or comment line
+///   (`refuse_ambiguous_characters`).
+fn yaml_options() -> serde_saphyr::Options {
+    // `Options` is non-exhaustive: set fields on the default.
+    let mut options = serde_saphyr::Options::default();
+    options.duplicate_keys = serde_saphyr::DuplicateKeyPolicy::PassThrough;
+    options.merge_keys = serde_saphyr::MergeKeyPolicy::AsOrdinary;
+    options.null_as_string = true;
+    options.leading_zero_numbers_as_strings = true;
+    options.allow_numeric_underscores = false;
+    options.lowercase_radix_prefixes_only = true;
+    options.ignore_binary_tag_for_string = true;
+    options.reject_tagged_field_names = false;
+    options.block_scalar_indent_at_least_one = true;
+    options.strict_booleans = true;
+    options.non_finite_float_policy = serde_saphyr::NonFiniteFloatPolicy::Reject;
+    options.reject_unsupported_tags = true;
+    options
+}
+
+/// Refuse the characters YAML readers disagree on (see `yaml_options`).
+///
+/// U+0085, U+2028 and U+2029 are line breaks to YAML 1.1 (libyaml, under
+/// `serde_yaml`) and ordinary characters to YAML 1.2. Their escapes (`"\N"`,
+/// `"\L"`, `"\P"`) mean the same to both and are fine.
+///
+/// A byte-order mark is skipped by `serde-saphyr`, but libyaml counted the one
+/// at the start of a file as a column of the first line, so a file whose
+/// first line holds content could be misread or refused. It is accepted only where
+/// both agree — once, at the start, before a blank or comment line, as an
+/// editor writes it above a commented file — and refused anywhere else.
+fn refuse_ambiguous_characters(content: &str) -> Result<(), String> {
+    if let Some(c) = content
+        .chars()
+        .find(|c| matches!(c, '\u{85}' | '\u{2028}' | '\u{2029}'))
+    {
+        return Err(format!(
+            "raw U+{:04X} is a line break to some YAML readers and an ordinary character \
+             to others; write a line break, or escape it in a double-quoted string",
+            c as u32
+        ));
+    }
+    let body = content.strip_prefix('\u{feff}').unwrap_or(content);
+    let first_line = body.split(['\n', '\r']).next().unwrap_or("");
+    let leading_bom_is_harmless = body.len() == content.len()
+        || matches!(
+            first_line.trim_start_matches([' ', '\t']).chars().next(),
+            None | Some('#')
+        );
+    if body.contains('\u{feff}') || !leading_bom_is_harmless {
+        return Err(
+            "a byte-order mark (U+FEFF) is read differently by different YAML readers; \
+             remove it, or keep a single one at the start of the file above a comment line"
+                .to_string(),
+        );
+    }
+    Ok(())
+}
 
 /// Challenge configuration loaded from YAML
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -279,13 +377,18 @@ impl ChallengeConfig {
                 e
             ))
         })?;
-        let config: ChallengeConfig = serde_yaml::from_str(&content).map_err(|e| {
-            crate::Error::config(format!(
-                "Failed to parse challenge config at {}: {}",
-                path.display(),
-                e
-            ))
-        })?;
+        let config: ChallengeConfig = refuse_ambiguous_characters(&content)
+            .and_then(|()| {
+                serde_saphyr::from_str_with_options(&content, yaml_options())
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| {
+                crate::Error::config(format!(
+                    "Failed to parse challenge config at {}: {}",
+                    path.display(),
+                    e
+                ))
+            })?;
         config.validate()?;
         Ok(config)
     }
@@ -321,13 +424,23 @@ impl ChallengeConfig {
             ));
         }
 
-        // Validate that enabled operations have positive total weight
-        let total_weight: u32 = self
+        // Validate that enabled operations have positive total weight, and one
+        // the engine's weighted draw can hold. Summed as u64: the u32 sum of a
+        // few large weights overflowed (a panic in a debug build, a wrapped total
+        // in release), and the engine sums them as u32 when it draws.
+        let total_weight: u64 = self
             .operations
             .iter()
             .filter(|op| op.enabled)
-            .map(|op| op.weight)
+            .map(|op| u64::from(op.weight))
             .sum();
+
+        if total_weight > u64::from(u32::MAX) {
+            return Err(crate::Error::invalid_challenge_config(format!(
+                "the enabled operations' weights add up to {total_weight}, more than {}",
+                u32::MAX
+            )));
+        }
 
         if total_weight == 0 {
             return Err(crate::Error::invalid_challenge_config(

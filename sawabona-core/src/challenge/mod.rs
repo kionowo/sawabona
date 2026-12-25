@@ -20,7 +20,7 @@
 //! use sawabona_core::challenge::config::ChallengeConfig;
 //!
 //! // Load configuration from YAML
-//! let config = serde_yaml::from_str(yaml_content)?;
+//! let config = ChallengeConfig::from_yaml_file("config/challenges/default.yaml")?;
 //! let engine = ChallengeEngine::new(config)?;
 //!
 //! // Generate a challenge

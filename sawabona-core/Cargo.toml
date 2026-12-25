@@ -41,7 +41,7 @@ serde_json = { workspace = true }
 # Plan metadata is validated against the product's published JSON Schema, and
 # that rule belongs with the write, not with whichever edge happens to call it.
 jsonschema = { workspace = true }
-serde_yaml = { workspace = true }
+serde-saphyr = { workspace = true }
 thiserror = { workspace = true }
 anyhow = { workspace = true }
 sqlx = { workspace = true }
