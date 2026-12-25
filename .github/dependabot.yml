@@ -37,8 +37,16 @@ updates:
       # same family as rand
       - dependency-name: "rand_chacha"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # the proof kernel's geometry; same byte-identity constraint
+      # the proof kernel's geometry; same byte-identity constraint. Moved to 0.35
+      # by hand (first release on simba 0.10, without the unmaintained `paste`),
+      # proven bit-identical by sawabona-proof/tests/geometry_golden.rs: a bump
+      # must pass that test unchanged, never by re-recording it
       - dependency-name: "nalgebra"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # how the proof kernel reads YAML target-set files; a minor release can
+      # change a default or how a scalar resolves, which changes what a file
+      # means. A bump must pass sawabona-proof/tests/yaml_reading.rs unchanged
+      - dependency-name: "serde-saphyr"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # encryption at rest of stored provider credentials
       - dependency-name: "aes-gcm"

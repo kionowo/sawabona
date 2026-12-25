@@ -7,11 +7,13 @@ license = "Apache-2.0"
 readme = "README.md"
 repository.workspace = true
 homepage.workspace = true
-documentation = "https://docs.sawabona.dev/guides/LIBRARY-USAGE/"
+# The API reference of the published crate. The protocol itself is explained
+# on docs.sawabona.dev, linked from the README.
+documentation = "https://docs.rs/sawabona-proof"
 # The oldest compiler that builds this crate with its locked dependencies
-# (sha2 0.11 declares 1.88). Checked with `cargo +1.88 check -p sawabona-proof
-# --locked`.
-rust-version = "1.88"
+# (nalgebra 0.35, simba's wide 1.7 and serde-saphyr 3.1 declare 1.89). Checked
+# with `cargo +1.89 check -p sawabona-proof --locked`.
+rust-version = "1.89"
 keywords = ["licensing", "proof", "challenge-response", "hmac", "geometry"]
 categories = ["cryptography", "authentication"]
 # Apache-2.0 on its own: LICENSE here is the Apache text, NOTICE its notice.
@@ -24,7 +26,7 @@ name = "sawabona_proof"
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-serde_yaml = { workspace = true }
+serde-saphyr = { workspace = true }
 thiserror = { workspace = true }
 nalgebra = { workspace = true }
 hmac = { workspace = true }

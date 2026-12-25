@@ -39,6 +39,11 @@ tokio = { version = "1.40", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0.157"
 serde_yaml = "0.9"
+# The proof kernel reads YAML target-set files with this instead of serde_yaml
+# (deprecated, on the unmaintained unsafe-libyaml): pure Rust, YAML 1.2, and
+# configured in `sawabona-proof/src/targets/config.rs` to read every file the
+# way serde_yaml 0.9 did (pinned by `sawabona-proof/tests/yaml_reading.rs`).
+serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize", "serialize"] }
 thiserror = "2.0"
 anyhow = "1.0"
 
@@ -96,7 +101,10 @@ regex = "1.10"
 lazy_static = "1.4"
 
 # Geometry
-nalgebra = { version = "0.33", features = ["serde-serialize"] }
+# 0.35: the first release on simba 0.10, which dropped the unmaintained `paste`
+# (RUSTSEC-2024-0436). Its matrix arithmetic and serde form are those of 0.33;
+# `sawabona-proof/tests/geometry_golden.rs` pins the geometry bit for bit.
+nalgebra = { version = "0.35", features = ["serde-serialize"] }
 
 # Cryptography
 hmac = "0.13"

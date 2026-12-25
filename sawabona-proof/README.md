@@ -56,7 +56,7 @@ family would shrink the unknown for every challenge that drew it.
 
 - The protocol, step by step: <https://docs.sawabona.dev/GEOMETRIC-PROOF-EXPLAINED/>
 - The specification: <https://docs.sawabona.dev/security/GEOMETRIC-PROOF/>
-- API documentation: `cargo doc -p sawabona-proof --open` from a checkout
+- API documentation: <https://docs.rs/sawabona-proof>
 - Source: <https://github.com/kionowo/sawabona/tree/main/sawabona-proof>
 
 Version 0.x: the API may change in any minor release.

@@ -1,6 +1,6 @@
 //! Thread-safe target set registry
 //!
-//! Uses Arc<RwLock<HashMap>> for concurrent access to registered target sets.
+//! Uses `Arc<RwLock<HashMap>>` for concurrent access to registered target sets.
 
 use crate::targets::builder::TileBuilder;
 use crate::targets::metadata::TargetSetMetadata;
