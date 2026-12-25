@@ -20,13 +20,15 @@ golden vector (`433b67c2…`). Each SDK lives in its own repository under `githu
 
 ## Installing
 
-The SDKs are not published on public package registries yet: there is no
-`sawabona-sdk` on PyPI, npm, crates.io, Maven Central or NuGet today. Each one builds from its
-repository, checked out beside the `sawabona` repository — every SDK compiles
-or links the proof kernel from there. The repository's README gives the build.
+| SDK | Install |
+|---|---|
+| Python | `pip install sawabona-sdk` (PyPI; wheels for Linux, Windows and macOS, Python 3.12 to 3.14) |
+| Rust | `sawabona-sdk = "0.1"` in `Cargo.toml` (crates.io; it brings the `sawabona-proof` kernel crate) |
+| The other seven | from the repository, checked out beside the `sawabona` repository, whose proof kernel they compile or link; each README gives the build |
 
-The Python SDK needs Python 3.12 to 3.14 and builds with `maturin`: it carries the
-native proof kernel, so building it from source needs a Rust toolchain.
+The TypeScript, Go, Java, .NET, C, C++ and Ada SDKs are not on a package
+registry. Building the Python SDK from source needs a Rust toolchain: it
+carries the native proof kernel.
 
 ## Which one?
 

@@ -29,10 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # No crate in this workspace declares a rust-version, so a pin here asserted
-  # a minimum nobody had decided — and 1.75 cannot read a version-4 Cargo.lock,
-  # which killed every job at its first cargo command. Pin again the day an MSRV
-  # is chosen, and declare it in Cargo.toml at the same time.
+  # The toolchain comes from rust-toolchain.toml; the crates' own minimum
+  # (rust-version) is checked where it is declared.
   # Kept in step with rust-toolchain.toml at the repository root, which is
   # what a developer gets locally. See the note there before changing it.
   RUST_VERSION: "1.100"

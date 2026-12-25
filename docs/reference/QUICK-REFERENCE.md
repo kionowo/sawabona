@@ -14,8 +14,9 @@ cargo fmt --all                           # Format
 ./sawabona-cli/tests/cli_e2e_test.sh      # CLI end-to-end tests (needs a database)
 ```
 
-Client SDKs: see [SDKS.md](../SDKS.md). None is on a package registry: build
-each from a checkout beside `sawabona`.
+Client SDKs: see [SDKS.md](../SDKS.md). Python (`pip install sawabona-sdk`)
+and Rust (`sawabona-sdk` on crates.io) install from a registry; the other seven
+build from a checkout beside `sawabona`.
 
 ## Most-used endpoints
 

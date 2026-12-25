@@ -128,9 +128,9 @@ explicitly (`--lib`, or `--test <name>` for the binaries you want).
 
 ### Python
 
-Python apps use the **`sawabona-sdk-py`** SDK. It is not on PyPI yet and carries
-the native proof kernel, so it builds from its repository with `maturin` and a
-Rust toolchain — see `docs/SDKS.md`.
+Python apps use the **`sawabona-sdk-py`** SDK, published on PyPI as
+`sawabona-sdk`. A build from its repository carries the native proof kernel,
+so it needs `maturin` and a Rust toolchain — see `docs/SDKS.md`.
 
 ### Coverage
 

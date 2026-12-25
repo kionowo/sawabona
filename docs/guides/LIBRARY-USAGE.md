@@ -11,8 +11,15 @@ dependencies and is Apache-2.0.
 
 ## Installation
 
-Neither crate is on crates.io. Take them from the repository, by git or by
-path from a checkout:
+`sawabona-proof` is on crates.io:
+
+```toml
+[dependencies]
+sawabona-proof = "0.1"
+```
+
+`sawabona-core` is not: take it from the repository, by git or by path from a
+checkout:
 
 ```toml
 [dependencies]
