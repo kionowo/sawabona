@@ -4,7 +4,8 @@
 #   bash .github/scripts/ffi-build.sh <rust-target-triple>
 #
 # Runs on Linux (inside the manylinux container, see ffi-build-linux.sh), on
-# macOS, and on Windows under Git Bash. Leaves the archive tree in
+# macOS, and on Windows under Git Bash; x86_64-pc-windows-gnu (MinGW) is
+# cross-compiled on Linux with mingw-w64. Leaves the archive tree in
 # ${FFI_DIST:-target/ffi-dist}/stage/<target>:
 #
 #   include/sawabona_proof.h        the committed header the SDKs compile against
@@ -114,6 +115,18 @@ case "$target" in
     # .dll, its import library (.dll.lib) and the static library (.lib).
     cp "$out/sawabona_proof_ffi.dll" "$out/sawabona_proof_ffi.dll.lib" \
        "$out/sawabona_proof_ffi.lib" "$stage/lib/"
+    ;;
+  *-windows-gnu)
+    # MinGW, for Go's cgo and every other gcc or clang MinGW toolchain, which
+    # cannot link the MSVC static library: the static library, the DLL and
+    # its import library (.dll.a). The archive is stripped as on Linux, for
+    # the same reasons; FFI_STRIP names the mingw-w64 strip when it is not
+    # x86_64-w64-mingw32-strip.
+    cp "$out/libsawabona_proof_ffi.a" "$out/sawabona_proof_ffi.dll" \
+       "$out/libsawabona_proof_ffi.dll.a" "$stage/lib/"
+    "${FFI_STRIP:-x86_64-w64-mingw32-strip}" --strip-debug \
+      --remove-section=.llvmbc --remove-section=.llvmcmd \
+      "$stage/lib/libsawabona_proof_ffi.a"
     ;;
   *)
     echo "unsupported target: $target" >&2

@@ -1,6 +1,6 @@
 [package]
 name = "sawabona-proof-ffi"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 authors = ["Kionowo <support@sawabona.dev>"]
 license = "Apache-2.0"

@@ -1,5 +1,7 @@
 # sawabona-proof-ffi 0.1.0
 
+> Superseded by 0.1.1, which adds an `x86_64-pc-windows-gnu` (MinGW) archive and amends the versioning rule: see `RELEASE-NOTES-0.1.1.md`.
+
 Prebuilt native libraries of the Sawabona proof kernel's C ABI, for the SDKs
 that bind it from C, C++, Go, C#, Java and Ada. Same code, same byte-identical
 proofs as the Rust, Python and TypeScript SDKs: this is `sawabona-proof` 0.1.0

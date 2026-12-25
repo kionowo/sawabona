@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Smoke-test a staged sawabona-proof-ffi archive tree on Linux or macOS.
+# Smoke-test a staged sawabona-proof-ffi archive tree on Linux, macOS, or
+# Windows with a MinGW toolchain (x86_64-pc-windows-gnu, under Git Bash).
 #
 #   bash .github/scripts/ffi-smoke.sh target/ffi-dist/stage/<target>
 #
@@ -10,7 +11,11 @@
 # checks the shared library exports exactly the header's functions and, on
 # Linux, needs no glibc newer than $FFI_GLIBC_MAX when that is set.
 #
-# Windows has its own steps in ffi-release.yml (cl.exe, under vcvars).
+# The MSVC target has its own steps in ffi-release.yml (cl.exe, under vcvars).
+#
+# FFI_SMOKE_OS=windows forces the MinGW branch (to run it from Linux with
+# CC=x86_64-w64-mingw32-gcc OBJDUMP=x86_64-w64-mingw32-objdump where .exe files
+# can be started); OBJDUMP defaults to objdump.
 set -euo pipefail
 
 stage=${1:?usage: ffi-smoke.sh <staged archive dir>}
@@ -29,10 +34,14 @@ sawabona_proof_version
 sawabona_sha256_hex
 sawabona_string_free"
 
-case "$(uname -s)" in
+os=${FFI_SMOKE_OS:-$(uname -s)}
+objdump=${OBJDUMP:-objdump}
+exe=""
+case "$os" in
   Linux)  shared=libsawabona_proof_ffi.so ;;
   Darwin) shared=libsawabona_proof_ffi.dylib ;;
-  *) echo "ffi-smoke.sh runs on Linux and macOS" >&2; exit 1 ;;
+  MINGW*|MSYS*|windows) os=windows; shared=sawabona_proof_ffi.dll; exe=.exe ;;
+  *) echo "ffi-smoke.sh runs on Linux, macOS and Windows (MinGW)" >&2; exit 1 ;;
 esac
 
 # Word splitting is the point: the file is a linker argument list.
@@ -45,18 +54,26 @@ allowed='^[A-Za-z0-9_.:/+= -]+$'
 
 echo "== static: smoke.c + libsawabona_proof_ffi.a + native-static-libs"
 "$cc" -std=c99 -Wall -Wextra -Werror -I"$stage/include" "$src" \
-  "$stage/lib/libsawabona_proof_ffi.a" "${native_libs[@]}" -o "$work/smoke-static"
-"$work/smoke-static"
+  "$stage/lib/libsawabona_proof_ffi.a" "${native_libs[@]}" -o "$work/smoke-static$exe"
+"$work/smoke-static$exe"
 
 echo "== shared: smoke.c + $shared (alone in its directory, so -l cannot pick the archive)"
 mkdir "$work/shared"
 cp "$stage/lib/$shared" "$work/shared/"
-"$cc" -std=c99 -Wall -Wextra -Werror -I"$stage/include" "$src" \
-  -L"$work/shared" -lsawabona_proof_ffi -Wl,-rpath,"$work/shared" -o "$work/smoke-shared"
-"$work/smoke-shared"
+if [[ "$os" == windows ]]; then
+  # -l finds the import library (.dll.a); the DLL is loaded from beside the exe.
+  cp "$stage/lib/libsawabona_proof_ffi.dll.a" "$work/shared/"
+  "$cc" -std=c99 -Wall -Wextra -Werror -I"$stage/include" "$src" \
+    -L"$work/shared" -lsawabona_proof_ffi -o "$work/shared/smoke-shared.exe"
+  "$work/shared/smoke-shared.exe"
+else
+  "$cc" -std=c99 -Wall -Wextra -Werror -I"$stage/include" "$src" \
+    -L"$work/shared" -lsawabona_proof_ffi -Wl,-rpath,"$work/shared" -o "$work/smoke-shared"
+  "$work/smoke-shared"
+fi
 
 echo "== linkage and exports"
-case "$(uname -s)" in
+case "$os" in
   Linux)
     readelf -d "$stage/lib/$shared" | grep -F 'SONAME' | grep -qF "[$shared]" \
       || { echo "SONAME is not $shared" >&2; readelf -d "$stage/lib/$shared"; exit 1; }
@@ -84,6 +101,27 @@ case "$(uname -s)" in
       echo "the static smoke binary still loads the shared library" >&2; exit 1
     fi
     exported=$(nm -gU "$stage/lib/$shared" | awk '$2 == "T" {print $3}' | sed 's/^_//' | sort)
+    ;;
+  windows)
+    # objdump's output is taken whole first: grep -q stops reading at the
+    # first match, and under pipefail the writer's SIGPIPE would fail the test.
+    shared_imports=$("$objdump" -p "$work/shared/smoke-shared.exe")
+    static_imports=$("$objdump" -p "$work/smoke-static.exe")
+    grep -qF "DLL Name: $shared" <<<"$shared_imports" \
+      || { echo "the shared smoke binary does not load $shared" >&2; exit 1; }
+    if grep -qiF "DLL Name: sawabona" <<<"$static_imports"; then
+      echo "the static smoke binary still loads the DLL" >&2; exit 1
+    fi
+    # The DLL needs nothing but Windows itself: no libgcc or winpthread DLL
+    # a consumer would have to ship.
+    deps=$("$objdump" -p "$stage/lib/$shared" | sed -n 's/^[[:space:]]*DLL Name: //p')
+    echo "DLL imports: $(echo "$deps" | tr '\n' ' ')"
+    if grep -qiE '^(libgcc|libwinpthread|libstdc)' <<<"$deps"; then
+      echo "the DLL depends on a MinGW runtime DLL" >&2; exit 1
+    fi
+    exported=$("$objdump" -p "$stage/lib/$shared" \
+      | sed -n '/\[Ordinal\/Name Pointer\] Table/,/^$/p' \
+      | awk '/^[[:space:]]+\[ *[0-9]+\]/ {print $NF}' | sort)
     ;;
 esac
 if [[ "$exported" != "$expected" ]]; then
