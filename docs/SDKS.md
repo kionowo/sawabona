@@ -20,15 +20,25 @@ golden vector (`433b67c2…`). Each SDK lives in its own repository under `githu
 
 ## Installing
 
-| SDK | Install |
-|---|---|
-| Python | `pip install sawabona-sdk` (PyPI; wheels for Linux, Windows and macOS, Python 3.12 to 3.14) |
-| Rust | `sawabona-sdk = "0.1"` in `Cargo.toml` (crates.io; it brings the `sawabona-proof` kernel crate) |
-| The other seven | from the repository, checked out beside the `sawabona` repository, whose proof kernel they compile or link; each README gives the build |
+Every SDK is at 0.1.0 and carries the proof kernel, prebuilt: nothing to compile
+in Rust.
 
-The TypeScript, Go, Java, .NET, C, C++ and Ada SDKs are not on a package
-registry. Building the Python SDK from source needs a Rust toolchain: it
-carries the native proof kernel.
+| SDK | Install | Platforms |
+|---|---|---|
+| Python | `pip install sawabona-sdk` ([PyPI](https://pypi.org/project/sawabona-sdk/)) | Linux, macOS, Windows; Python 3.12 to 3.14 |
+| Rust | `cargo add sawabona-sdk` ([crates.io](https://crates.io/crates/sawabona-sdk)) | wherever Rust builds; Rust 1.89+ |
+| TypeScript | `npm install sawabona-sdk` ([npm](https://www.npmjs.com/package/sawabona-sdk)) | Node.js 18+ |
+| Java | `dev.sawabona:sawabona-sdk:0.1.0` ([Maven Central](https://central.sonatype.com/artifact/dev.sawabona/sawabona-sdk)) | Linux, macOS, Windows; Java 22+ |
+| .NET / C# | `dotnet add package Sawabona.Sdk` ([NuGet](https://www.nuget.org/packages/Sawabona.Sdk)) | Linux, macOS, Windows; .NET 8+ |
+| Go | `go get github.com/kionowo/sawabona-sdk-go@v0.1.0` | Linux and macOS (x64, ARM), Windows x64; needs cgo and a C compiler |
+| C | archive from the [v0.1.0 release](https://github.com/kionowo/sawabona-sdk-c/releases/tag/v0.1.0), with pkg-config and CMake files | Linux x64 and ARM |
+| C++ | archive from the [v0.1.0 release](https://github.com/kionowo/sawabona-sdk-cpp/releases/tag/v0.1.0), with pkg-config and CMake files | Linux x64 and ARM |
+| Ada | archive from the [v0.1.0 release](https://github.com/kionowo/sawabona-sdk-ada/releases/tag/v0.1.0), with a GPR project | Linux x64 and ARM |
+
+Each repository's README gives the details, and how to build from a checkout.
+The native kernel the SDKs link is released as
+[`sawabona-proof-ffi`](https://github.com/kionowo/sawabona/releases/tag/sawabona-proof-ffi-v0.1.1);
+the Rust kernel is [`sawabona-proof`](https://crates.io/crates/sawabona-proof) on crates.io.
 
 ## Which one?
 

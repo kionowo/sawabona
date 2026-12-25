@@ -14,9 +14,9 @@ cargo fmt --all                           # Format
 ./sawabona-cli/tests/cli_e2e_test.sh      # CLI end-to-end tests (needs a database)
 ```
 
-Client SDKs: see [SDKS.md](../SDKS.md). Python (`pip install sawabona-sdk`)
-and Rust (`sawabona-sdk` on crates.io) install from a registry; the other seven
-build from a checkout beside `sawabona`.
+Client SDKs: see [SDKS.md](../SDKS.md). All nine are at 0.1.0: Python, Rust,
+TypeScript, Java, .NET and Go install from their package registries; C, C++ and
+Ada ship as release archives.
 
 ## Most-used endpoints
 

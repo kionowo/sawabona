@@ -52,8 +52,8 @@ Your own back office or gateway talks to the same REST API with an API key; the
 ## Client SDKs
 
 The SDKs are not in this repository: each lives in its own `kionowo/sawabona-sdk-*`
-repository (Rust, Python, TypeScript, Go, Java, .NET, C, C++, Ada), and none is
-on a public package registry yet. Every one uses the same `sawabona-proof`
+repository (Rust, Python, TypeScript, Go, Java, .NET, C, C++, Ada); the install
+commands are in [SDKS.md](SDKS.md). Every one uses the same `sawabona-proof`
 kernel, so a proof computed in any language is byte-identical. See
 [SDKs](SDKS.md) to choose one and build it.
 
