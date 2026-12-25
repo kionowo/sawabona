@@ -6,8 +6,11 @@ authors = ["Kionowo <support@sawabona.dev>"]
 license = "Apache-2.0"
 readme = "README.md"
 # Not on crates.io: no Rust crate depends on a C ABI, and a cdylib cannot be `cargo install`ed.
-# Native SDKs build it from this repository (`cargo build -p sawabona-proof-ffi
-# --release`); Rust code uses `sawabona-proof` directly.
+# Native SDKs take the prebuilt archives (header, shared and static library per
+# target) that .github/workflows/ffi-release.yml attaches to each
+# `sawabona-proof-ffi-v<version>` GitHub release, or build it from this
+# repository (`cargo build -p sawabona-proof-ffi --release`); Rust code uses
+# `sawabona-proof` directly.
 publish = false
 repository.workspace = true
 description = "Stable C ABI over the sawabona-proof kernel. One cdylib + header so native-language SDKs (Go/cgo, C#, Java/JNI, C, C++, Ada) bind the single canonical proof implementation instead of reimplementing it — same code, same byte-identical proofs as the Rust/Python/TS SDKs."

@@ -5,6 +5,17 @@ header, so an SDK written in Go, C#, Java, C, C++ or Ada binds the single
 canonical proof implementation instead of reimplementing it. Same code, same
 byte-identical proofs as the Rust, Python and TypeScript SDKs.
 
+## Prebuilt libraries
+
+Each `sawabona-proof-ffi-v<version>` tag publishes a GitHub release (never
+marked latest) with one archive per target: Linux x86_64 and arm64 (glibc
+2.28+), macOS x86_64 and arm64, Windows x86_64 (MSVC). Each holds
+`include/sawabona_proof.h`, the shared and the static library under `lib/`,
+and this crate's `LICENSE` and `NOTICE`; a `SHA256SUMS` covers them all. File
+names, link flags and platform floors are in the release notes
+(`RELEASE-NOTES-<version>.md`); the workflow is
+`.github/workflows/ffi-release.yml`.
+
 ## Why this crate is Apache-2.0 when the rest of the repository is not
 
 The engine around it is under the Business Source License 1.1. This crate is

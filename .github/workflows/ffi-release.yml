@@ -1,0 +1,242 @@
+name: Release — sawabona-proof-ffi
+
+# Prebuilt native libraries of the proof kernel's C ABI (sawabona-proof-ffi),
+# for the SDKs that bind it: C, C++, Go (cgo), C# (P/Invoke), Java (FFM), Ada.
+# One archive per target, with the header, the shared and the static library,
+# the licence and the notice; a SHA256SUMS over all of them; a GitHub release
+# named "sawabona-proof-ffi <version>" that is never marked latest — the
+# repository's latest release is the engine's.
+#
+# Triggers:
+#   - push of a `sawabona-proof-ffi-v<version>` tag  → build, smoke, release
+#   - manual dispatch                                → build and smoke only by
+#     default; with build_only=false on a tag ref it also releases
+#
+# The tag pattern must never match `v*`: release.yml fires on `v*` and
+# docker.yml on `v*.*.*`, and either would release the engine.
+# `sawabona-proof-ffi-v0.1.0` does not start with `v`, so neither sees it, and
+# their `v*` tags do not start with `sawabona-proof-ffi-v`, so this one does
+# not see theirs.
+#
+# The contract the archives honour (names, layout, link flags) is written at
+# the top of sawabona-proof-ffi/RELEASE-NOTES-<version>.md.
+on:
+  push:
+    tags: ['sawabona-proof-ffi-v*']
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: 'True builds, smoke-tests and uploads the archives as workflow artifacts only. False also creates the GitHub release; it needs the run started from a sawabona-proof-ffi-v* tag.'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# A release that is half uploaded cannot simply be run again, so two never
+# overlap, and the one already running is never the one cancelled.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: Resolve the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The toolchain comes from rust-toolchain.toml, the one CI checks with.
+      - name: Install the pinned toolchain
+        run: rustup toolchain install "$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)" --profile minimal --no-self-update
+      # A tag must be the crate's version, and the release notes must exist.
+      - name: The tag names the crate's version
+        id: version
+        run: bash .github/scripts/ffi-release-version.sh
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux builds run inside manylinux_2_28 (glibc 2.28 floor), on a
+          # runner of the target's own architecture: nothing is emulated and
+          # the smoke test runs natively.
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            macos_floor: '10.12'
+          - target: aarch64-apple-darwin
+            runner: macos-15
+            macos_floor: '11.0'
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+      STAGE: target/ffi-dist/stage/${{ matrix.target }}
+    steps:
+      # The Windows image checks out with CRLF line endings, which Git Bash
+      # cannot run as a script; the header shipped must also be the committed
+      # bytes on every target.
+      - name: Check out with the committed line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Archive timestamps come from the commit, so a rebuild packs the same
+      # tree to the same bytes.
+      - name: Stamp the build with the commit time
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Build and smoke-test in manylinux_2_28
+        if: runner.os == 'Linux'
+        run: bash .github/scripts/ffi-build-linux.sh "$TARGET"
+
+      - name: Build
+        if: runner.os != 'Linux'
+        env:
+          # Oldest macOS the dylib loads on; the default for each target,
+          # stated so it cannot drift with a toolchain bump.
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos_floor }}
+        run: bash .github/scripts/ffi-build.sh "$TARGET"
+
+      - name: Smoke-test (static and shared)
+        if: runner.os == 'macOS'
+        run: bash .github/scripts/ffi-smoke.sh "$STAGE"
+
+      - name: Smoke-test (static and shared)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'no Visual Studio with the x64 C++ tools' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          $stage = (Resolve-Path $env:STAGE).Path
+          $lib = Join-Path $stage 'lib'
+          $inc = Join-Path $stage 'include'
+          $src = (Resolve-Path 'sawabona-proof-ffi\smoke\smoke.c').Path
+          $native = (Get-Content (Join-Path $lib 'native-static-libs.txt') -Raw).Trim()
+          Write-Host "native-static-libs: $native"
+          $work = Join-Path $env:RUNNER_TEMP 'ffi-smoke'
+          New-Item -ItemType Directory -Force "$work\static", "$work\shared" | Out-Null
+
+          # Each MSVC command runs from a .cmd file under vcvars64: no quoting
+          # passes through cmd /c on the command line.
+          function Invoke-Vc([string]$cmd) {
+            $script = Join-Path $work 'vc.cmd'
+            Set-Content -Path $script -Encoding ascii -Value @(
+              '@echo off',
+              "call `"$vcvars`" >nul || exit /b 1",
+              $cmd,
+              'exit /b %errorlevel%')
+            $out = & cmd.exe /d /c $script
+            if ($LASTEXITCODE -ne 0) { $out | Write-Host; throw "failed ($LASTEXITCODE): $cmd" }
+            return $out
+          }
+
+          Write-Host '== static: smoke.c + sawabona_proof_ffi.lib + native-static-libs'
+          Invoke-Vc "cl /nologo /W3 /MD /I`"$inc`" `"$src`" /Fo`"$work\static\\`" /Fe`"$work\static\smoke-static.exe`" /link `"$lib\sawabona_proof_ffi.lib`" $native" | Write-Host
+          & "$work\static\smoke-static.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'static smoke failed' }
+
+          Write-Host '== shared: smoke.c + sawabona_proof_ffi.dll.lib, dll beside the exe'
+          Copy-Item "$lib\sawabona_proof_ffi.dll" "$work\shared\"
+          Invoke-Vc "cl /nologo /W3 /MD /I`"$inc`" `"$src`" /Fo`"$work\shared\\`" /Fe`"$work\shared\smoke-shared.exe`" /link `"$lib\sawabona_proof_ffi.dll.lib`"" | Write-Host
+          & "$work\shared\smoke-shared.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'shared smoke failed' }
+
+          Write-Host '== linkage and exports'
+          $deps = Invoke-Vc "dumpbin /nologo /dependents `"$work\shared\smoke-shared.exe`""
+          if (-not ($deps -match 'sawabona_proof_ffi\.dll')) { throw 'the shared smoke binary does not load sawabona_proof_ffi.dll' }
+          $sdeps = Invoke-Vc "dumpbin /nologo /dependents `"$work\static\smoke-static.exe`""
+          if ($sdeps -match 'sawabona_proof_ffi') { throw 'the static smoke binary still loads the dll' }
+          $exports = Invoke-Vc "dumpbin /nologo /exports `"$lib\sawabona_proof_ffi.dll`""
+          $names = @($exports | Select-String -Pattern '\s(sawabona_\w+)\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object)
+          $expected = @('sawabona_abi_version', 'sawabona_compute_proof_v2', 'sawabona_hmac_sha256', 'sawabona_proof_version', 'sawabona_sha256_hex', 'sawabona_string_free')
+          if (($names -join ',') -ne ($expected -join ',')) { throw "exports differ from the header: $($names -join ', ')" }
+          Write-Host "exports: $($names -join ' ')"
+          Write-Host 'smoke OK'
+
+      - name: Package
+        run: |
+          py=$(command -v python3 || command -v python)
+          "$py" .github/scripts/ffi-package.py "$VERSION" "$TARGET"
+          {
+            echo "### $TARGET"
+            echo
+            echo "native-static-libs: \`$(cat "$STAGE/lib/native-static-libs.txt")\`"
+            echo
+            for f in target/ffi-dist/out/*; do
+              echo "    $(basename "$f")  $(wc -c < "$f") bytes"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffi-${{ matrix.target }}
+          path: target/ffi-dist/out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: GitHub release
+    needs: [version, build]
+    # A pushed tag releases; a manual run releases only when asked to and only
+    # from a tag (ffi-release-version.sh has already checked the tag names the
+    # crate's version).
+    if: >-
+      startsWith(github.ref, 'refs/tags/sawabona-proof-ffi-v') &&
+      (github.event_name == 'push' || inputs.build_only == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ffi-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          # Five targets, a tar.gz each, and a zip for Windows.
+          count=$(find . -maxdepth 1 -type f | wc -l)
+          [[ "$count" -eq 6 ]] || { echo "expected 6 archives, got $count:"; find . -type f; exit 1; }
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create the release (never marked latest)
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "sawabona-proof-ffi $VERSION" \
+            --notes-file "sawabona-proof-ffi/RELEASE-NOTES-$VERSION.md" \
+            --latest=false \
+            dist/*
