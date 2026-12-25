@@ -4,9 +4,10 @@
 # The crates that go to crates.io must carry one version between them, and a
 # run started from a tag must be that version. sawabona-proof declares its own
 # version (it is Apache-2.0 and stands alone), so the workspace version alone
-# is not enough to check.
+# is not enough to check. It is the only crate published: sawabona-core says
+# `publish = false`.
 set -euo pipefail
-crates=(sawabona-proof sawabona-core)
+crates=(sawabona-proof)
 versions=$(cargo metadata --no-deps --format-version 1 --locked \
   | python3 -c '
 import json, sys

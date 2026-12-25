@@ -12,9 +12,13 @@ name: Publish to crates.io
 # tarball, and anyone can download it. It is not a step to take before the
 # repository is public: it is the same decision.
 #
-# **Two crates, no more.** sawabona-proof (Apache-2.0: the kernel every SDK
-# links) and sawabona-core (BUSL-1.1). Every other member of the workspace says
-# `publish = false` in its manifest, and `cargo publish --workspace` skips it.
+# **One crate, named.** sawabona-proof (Apache-2.0: the kernel every SDK
+# links) and nothing else. Every other member of the workspace, sawabona-core
+# (BUSL-1.1, the engine's library) included, says `publish = false` in its
+# manifest; the starter templates under `templates/` are workspaces of their own
+# and depend on the engine by path. The publish steps name the kernel with `-p`
+# rather than `--workspace`, so a member that lost its `publish = false` still
+# could not ride along.
 on:
   workflow_dispatch:
     inputs:
@@ -42,17 +46,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      # The crates are one version, and a tag must be it. A tag that does not
-      # match publishes a version nobody asked for, permanently.
+      # A tag must be the kernel's version. A tag that does not match publishes
+      # a version nobody asked for, permanently.
       - name: Resolve the version before any upload (tags and manual runs)
         run: bash .github/scripts/release-version.sh
 
-      # What the licence declares must be what the package carries. BUSL-1.1's
-      # parameters (the Licensor, the Change Date and the Additional Use Grant
-      # that is the whole commercial boundary) live in LICENSE and in no SPDX
-      # identifier. sawabona-proof is Apache-2.0 alone: its LICENSE is the
-      # Apache text and its NOTICE goes with it.
-      - name: Every package carries its licence and its README
+      # What the licence declares must be what the package carries.
+      # sawabona-proof is Apache-2.0 alone: its LICENSE is the Apache text and
+      # its NOTICE goes with it.
+      - name: The package carries its licence, its notice and its README
         run: |
           set -euo pipefail
           check() {
@@ -64,17 +66,13 @@ jobs:
             done
           }
           check sawabona-proof LICENSE NOTICE README.md
-          check sawabona-core LICENSE LICENSE-APACHE README.md
 
-      # Both crates as one workspace publish. sawabona-core depends on
-      # sawabona-proof by version, so packaged alone it cannot resolve before
-      # the kernel is on the index. Cargo packages the kernel, verifies core
-      # against THAT package, and on a real run uploads the kernel, waits for
-      # the index to carry it, then uploads core.
-      - name: Package and verify both crates (dry run)
+      # Packages the kernel and builds it from that package alone, against
+      # Cargo.lock, before anything is uploaded.
+      - name: Package and verify sawabona-proof (dry run)
         if: ${{ github.event.inputs.dry_run == 'true' }}
-        run: cargo publish --workspace --locked --dry-run
+        run: cargo publish -p sawabona-proof --locked --dry-run
 
-      - name: Publish sawabona-proof, then sawabona-core
+      - name: Publish sawabona-proof
         if: ${{ github.event.inputs.dry_run != 'true' }}
-        run: cargo publish --workspace --locked --token "${{ secrets.CARGO_REGISTRY_TOKEN }}"
+        run: cargo publish -p sawabona-proof --locked --token "${{ secrets.CARGO_REGISTRY_TOKEN }}"

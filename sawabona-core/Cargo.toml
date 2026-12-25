@@ -15,9 +15,14 @@ description = "Library behind the Sawabona licensing engine: domain model, licen
 keywords = ["licensing", "monetization", "saas", "cryptography", "payments"]
 categories = ["authentication", "cryptography", "web-programming"]
 readme = "README.md"
-# What crates.io gets: the source, the files the build reads, the licence and
-# the README. The tests, benches and examples need the workspace around them,
-# so they stay out of the package.
+# Not on crates.io: the engine's library, under BUSL-1.1, is taken from the
+# repository (docs/guides/LIBRARY-USAGE.md). Only the Apache-2.0 kernel,
+# sawabona-proof, is published, and this keeps a `cargo publish --workspace`
+# from ever uploading core by mistake.
+publish = false
+# What `cargo package` takes: the source, the files the build reads, the
+# licence and the README. The tests, benches and examples need the workspace
+# around them, so they stay out.
 include = [
     "/src/**",
     "/config/challenges/*.yaml",
