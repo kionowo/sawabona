@@ -246,7 +246,7 @@ sawabona-cli
 │       ├── uuid
 │       ├── chrono
 │       ├── config
-│       ├── dotenv
+│       ├── dotenvy
 │       ├── tracing
 │       ├── tracing-subscriber
 │       ├── thiserror

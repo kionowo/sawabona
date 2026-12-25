@@ -160,7 +160,7 @@ fn run_with_env(
         // operator does.
         .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
         .env("SAWABONA_DATABASE__URL", db_url())
-        // The binary's Config::from_env loads .env via dotenv; an
+        // The binary's Config::from_env loads .env via dotenvy; an
         // unrelated stripe / oidc setup there shouldn't matter for
         // license commands, but keep the door explicit.
         .stdin(Stdio::piped())

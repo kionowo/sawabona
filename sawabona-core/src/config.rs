@@ -1425,7 +1425,7 @@ impl Config {
     /// Load configuration from config files, environment variables, and .env
     pub fn from_env() -> Result<Self> {
         // Load .env file first
-        dotenv::dotenv().ok();
+        dotenvy::dotenv().ok();
 
         // Any setting may be given as `<NAME>_FILE`, the path of a file holding
         // it (Docker and Kubernetes secrets): read them now, and refuse to

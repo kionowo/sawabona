@@ -17,7 +17,7 @@ use tracing::{info, warn};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt::init();
-    dotenv::dotenv().ok();
+    dotenvy::dotenv().ok();
 
     let api_key = std::env::var("FLUTTERWAVE_API_KEY")
         .expect("FLUTTERWAVE_API_KEY is not set — copy .env.example to .env and fill it");

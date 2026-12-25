@@ -15,7 +15,7 @@ use tracing::{info, warn};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt::init();
-    dotenv::dotenv().ok();
+    dotenvy::dotenv().ok();
 
     // PayPal is two credentials in one value: `client_id:client_secret`,
     // colon-separated. That is what `ProviderConfig::api_key` carries for this
