@@ -132,13 +132,12 @@ webhook intake and the licences that follow all run on your account; no funds
 pass through the engine operator's.
 
 ```bash
-curl -X PUT https://<engine>/api/v1/admin/payments/tenants/<your-tenant>/flutterwave \
+curl -X PUT https://<engine>/api/v1/admin/payments/tenants/<your-tenant>/stripe \
   -H "Authorization: ApiKey $ADMIN_KEY" -H 'Content-Type: application/json' \
-  -d '{"api_key": "FLWSECK-…", "webhook_secret": "…"}'
+  -d '{"api_key": "sk_test_…", "webhook_secret": "whsec_…"}'
 ```
 
-`{provider}` is any of `stripe`, `flutterwave`, `paypal`, `paddle`, `mollie`,
-`pawapay`, and you can hold a different account at several at once — cards through one rail,
+`{provider}` is one of `stripe`, `paddle`, `mollie`, `pawapay` for new integrations, and you can hold a different account at several at once — cards through one rail,
 wallets through another.
 
 **This is the case the product exists for.** An ISV in Lagos or Nairobi sells to
@@ -149,7 +148,7 @@ be *their* account and not ours.
 Three things happen when you store a key:
 
 1. **It is proved before it is stored — where the provider offers a way.**
-   All six do today. For a provider that offered none, the response would say
+   All four offered providers do today. For a provider that offered none, the response would say
    `"key_verified": false`, meaning the key was taken on trust and will fail at
    the first checkout if it is wrong — said now rather than left to be the
    discovery.
@@ -168,12 +167,9 @@ owner's account again. That is an offboarding step, not a cleanup.
 
 ## What works with which payment provider
 
-Sawabona supports six. They are **not** equal, and the difference is not
-cosmetic.
+Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
 
-**Licensing works with all six.** Issue, validate, revoke, count devices, cut
-off on cancellation — Stripe, Paddle, PayPal, Flutterwave, Mollie and pawaPay
-all implement the webhook verification this needs. One of them — pawaPay —
+**Licensing works with the four offered providers.** Issue, validate, revoke, count devices, cut off on cancellation — Stripe, Paddle, Mollie and pawaPay implement the webhook verification this needs. One of them — pawaPay —
 sells a period paid once up front and nothing recurring, so the rows about
 renewal and cancellation do not apply to it rather than failing.
 
@@ -188,7 +184,7 @@ by a button that refuses.
 
 **Self-serve commerce is complete on Stripe, and implemented on Paddle:**
 
-| Capability | Stripe | Paddle | PayPal | Flutterwave | Mollie | pawaPay |
+| Capability | Stripe | Paddle | PayPal (legacy) | Flutterwave (legacy) | Mollie | pawaPay |
 |---|---|---|---|---|---|---|
 | **Usage or overage can be billed** | ✅ | ✅ | ✗⁸ | ✗⁸ | ✗⁸ | ✗⁸ |
 | Licensing, validation, kill-switch | ✅ | ✅ | ✅ | ✅ | 🟡 | n/a¹ |

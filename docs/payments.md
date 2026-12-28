@@ -1,5 +1,7 @@
 # Payment architecture
 
+> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+
 How the engine takes payments, turns them into licences, and undoes them.
 
 ## Overview
@@ -109,7 +111,7 @@ Each identifier is then looked up in the price mappings written with
 
 ### What the engine does for an ISV's own account
 
-| | Stripe | Paddle | Mollie | PayPal | Flutterwave | pawaPay |
+| | Stripe | Paddle | Mollie | PayPal (legacy) | Flutterwave (legacy) | pawaPay |
 |---|---|---|---|---|---|---|
 | Key proved before storing | ✅ | ✅ `GET /event-types` | ✅ `GET /methods` | ✅ `POST /v1/oauth2/token` | ✅ `GET /balances` | ✅ `GET /v2/active-conf` |
 | Webhook intake registered | ✅ | ✅ `POST /notification-settings` | n/a — told per payment | dashboard, one URL per account | dashboard, one URL per environment | dashboard, with signed callbacks switched on |

@@ -1,5 +1,7 @@
 # Sawabona API Reference
 
+> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+
 **Engine version:** 0.1.0 (pre-1.0: the API may still change)
 **Base URL:** `http://localhost:8000` (development) or your production domain
 

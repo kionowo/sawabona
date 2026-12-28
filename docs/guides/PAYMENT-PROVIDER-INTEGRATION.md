@@ -5,14 +5,12 @@ a payment issues a licence and a cancelled or reversed one stops it.
 
 ## Choosing a Payment Provider
 
-Sawabona supports six providers, each a separate crate compiled in on demand:
+Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration. Each provider is a separate crate compiled in on demand:
 
 | Provider | Feature / slug | Sells | Notes |
 |---|---|---|---|
 | **Stripe** | `stripe` | subscriptions, prepaid periods, usage | cards; the most complete integration |
 | **Paddle** | `paddle` | subscriptions, prepaid periods, usage | merchant of record (handles VAT) |
-| **PayPal** | `paypal` | subscriptions, prepaid periods | |
-| **Flutterwave** | `flutterwave` | subscriptions, prepaid periods | African markets, cards and mobile money |
 | **Mollie** | `mollie` | subscriptions, prepaid periods | Europe; plan changes land at the next renewal |
 | **pawaPay** | `pawapay` | prepaid periods only | mobile money |
 
@@ -23,11 +21,11 @@ the running engine answers it too: `GET /api/v1/payment-capabilities`.
 ## Step 1: Build the engine with the provider
 
 Providers are opt-in cargo features of `sawabona-api`. The default build has
-Stripe only; the Docker image is built with all six.
+Stripe only; the current Docker image still includes the two legacy adapters for compatibility.
 
 ```bash
 cargo build --release -p sawabona-api --features paddle          # Stripe + Paddle
-cargo build --release -p sawabona-api --features all-providers   # all six
+cargo build --release -p sawabona-api --features paddle,mollie,pawapay   # four offered providers
 ```
 
 Then list the ones to register at start-up (default `stripe`):
@@ -65,10 +63,6 @@ SAWABONA_STRIPE_SECRET_KEY=sk_test_…
 SAWABONA_STRIPE_WEBHOOK_SECRET=whsec_…
 SAWABONA_PADDLE_API_KEY=…
 SAWABONA_PADDLE_WEBHOOK_SECRET=pdl_ntfset_…
-SAWABONA_PAYPAL_SECRET_KEY=<client_id>:<client_secret>
-SAWABONA_PAYPAL_WEBHOOK_SECRET=<webhook id>   # PayPal verifies each delivery against it
-SAWABONA_FLUTTERWAVE_SECRET_KEY=…
-SAWABONA_FLUTTERWAVE_WEBHOOK_SECRET=…
 SAWABONA_MOLLIE_API_KEY=…
 SAWABONA_MOLLIE_NOTIFICATION_URL=https://<your-engine>/api/v1/webhooks/mollie
 SAWABONA_PAWAPAY_API_TOKEN=…
@@ -97,8 +91,6 @@ per deployment for a sandbox host or a mock server:
 ```bash
 SAWABONA_PAYMENT__STRIPE__BASE_URL=https://stripe-mock.example.com
 SAWABONA_PAYMENT__PADDLE__BASE_URL=https://sandbox-api.paddle.com   # a pdl_sdbx_ key reaches it without this
-SAWABONA_PAYMENT__PAYPAL__BASE_URL=https://api-m.sandbox.paypal.com  # required for sandbox credentials
-SAWABONA_PAYMENT__FLUTTERWAVE__BASE_URL=…
 SAWABONA_PAYMENT__MOLLIE__BASE_URL=…
 SAWABONA_PAYMENT__PAWAPAY__BASE_URL=…
 ```

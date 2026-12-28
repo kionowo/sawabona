@@ -1,5 +1,7 @@
 # License Validation Service Guide
 
+> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+
 ## Overview
 
 What a licence is to the engine: its key format, how it binds devices, how a

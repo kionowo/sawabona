@@ -1,5 +1,7 @@
 # Environment Variables
 
+> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+
 Every setting the Sawabona engine reads, where it reads it from, and its
 default. A test (`sawabona-core/tests/env_vars_are_published.rs`) fails the
 build when the engine reads a setting this page does not name.

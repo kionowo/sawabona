@@ -75,8 +75,7 @@ WebAssembly. See **[docs/SDKS.md](docs/SDKS.md)**.
 
 ## Payment providers
 
-Stripe, Paddle, PayPal, Flutterwave, Mollie and pawaPay — each a separate crate,
-opted into at build time. Sawabona does not hold the money: the customer pays
+Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration. Each adapter is a separate crate, opted into at build time. Sawabona does not hold the money: the customer pays
 into **your** account and the engine reacts to the provider's webhook.
 
 ## Documentation

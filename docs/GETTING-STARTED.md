@@ -182,6 +182,6 @@ A plan or a product can be taken off sale, or deleted outright:
 - **[SDK index](./SDKS.md)** — all client libraries + per-language quickstarts
 - **[License service guide](guides/LICENSE-SERVICE-GUIDE.md)** — revoke, rotate, transfer, heartbeats, offline tokens
 - **[API reference](./reference/API-REFERENCE.md)** — full endpoint surface
-- **[Payment providers](./payments.md)** — wire Stripe / Paddle / PayPal / Mollie / Flutterwave / pawaPay to auto-issue licenses from webhooks
+- **[Payment providers](./payments.md)** — wire Stripe / Paddle / Mollie / pawaPay to auto-issue licenses from webhooks
 - **[Geometric proof, explained](./GEOMETRIC-PROOF-EXPLAINED.md)** — how validation actually works
 - **[Production security checklist](./security/PRODUCTION-SECURITY-CHECKLIST.md)** — before you go live

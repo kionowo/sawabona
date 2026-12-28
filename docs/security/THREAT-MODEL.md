@@ -20,7 +20,7 @@ This document identifies potential security threats to the Sawabona licensing pl
 Sawabona is a licensing and monetization platform built with Rust that:
 
 - Validates software licenses via REST API (Actix-web)
-- Manages payment provider integrations (6 providers: Stripe, Paddle, PayPal, Mollie, Flutterwave, pawaPay) and app-store purchases
+- Manages payment provider integrations (4 offered providers: Stripe, Paddle, Mollie, pawaPay; 2 legacy adapters remain: PayPal, Flutterwave) and app-store purchases
 - Enforces license quotas and features
 - Provides cryptographic proof validation (Geometric Proof system)
 - Serves multiple tenants (ISVs) and their products from one deployment; requests without a tenant fall back to `tenancy.default_tenant` (default `"default-tenant"`). See [Cross-Tenant Isolation](#cross-tenant-isolation).
@@ -29,7 +29,7 @@ Sawabona is a licensing and monetization platform built with Rust that:
 
 1. **API Server** (Actix-web, Rust)
 2. **Database** (PostgreSQL with SQLx)
-3. **Payment Providers** (Plugin-based, 6 providers)
+3. **Payment Providers** (Plugin-based, 4 offered providers and 2 legacy adapters)
 4. **Cryptography** (Geometric Proof, HKDF/HMAC-SHA256, AES-256-GCM, Ed25519)
 5. **Client SDKs** (nine languages — see [SDKs](../SDKS.md))
 6. **CLI** (Rust-based administration tool)

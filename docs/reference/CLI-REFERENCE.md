@@ -1,5 +1,7 @@
 # Sawabona CLI Reference
 
+> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+
 The `sawabona` command manages a Sawabona engine's database, catalogue and
 licences directly, without going through the REST API. It reads the same
 configuration as the server — `config/<ENVIRONMENT>.toml` when present, then the

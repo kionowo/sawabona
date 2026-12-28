@@ -15,7 +15,7 @@ BUSL-1.1; the proof kernel is Apache-2.0 so that every client can embed it.
 | `sawabona-core` | The engine's library: domain model, licence keys, PostgreSQL repositories, the payment-provider abstraction, webhooks and the challenge engine. | BUSL-1.1 |
 | `sawabona-api` | The REST server (Actix Web), binary `sawabona-api`. | BUSL-1.1 |
 | `sawabona-cli` | The command-line tool, binary `sawabona` ([CLI Reference](reference/CLI-REFERENCE.md)). | BUSL-1.1 |
-| `sawabona-payments/payment-*` | One crate per payment provider: Stripe, Paddle, PayPal, Flutterwave, Mollie, pawaPay. | BUSL-1.1 |
+| `sawabona-payments/payment-*` | One crate per payment provider: Stripe, Paddle, Mollie, pawaPay; legacy adapters: PayPal, Flutterwave. | BUSL-1.1 |
 
 Build everything with `cargo build --workspace`.
 

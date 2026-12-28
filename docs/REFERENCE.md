@@ -145,8 +145,7 @@ secret on both sides, so nothing on the wire announces which of the three it is.
 
 ### Choosing a provider
 
-Stripe, Paddle, Mollie, PayPal, Flutterwave and pawaPay — each a separate crate
-opted into at build time. Pick by region, and by what you sell.
+Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration. Pick by region, and by what you sell.
 
 **They are not interchangeable, and one difference decides a business model.**
 Only Stripe and Paddle declare `meters_usage`: everywhere else a subscription is
