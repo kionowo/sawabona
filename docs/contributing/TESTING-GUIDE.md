@@ -192,7 +192,7 @@ cargo test -p sawabona-payment-paddle
 The API's webhook, checkout and refund paths are covered in
 `sawabona-api/tests/` with in-process provider doubles and a real PostgreSQL
 (for example `webhooks.rs`, `checkout_intent_tests.rs`,
-`paypal_refund_reversal_tests.rs`).
+`paypal_refund_reversal_tests.rs` for historical refund compatibility; the direct provider itself is retired).
 
 ## GPV (Geometric Proof Vector) Testing
 

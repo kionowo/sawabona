@@ -24,7 +24,7 @@ docker run -d --name sawabona-quickstart -p 127.0.0.1:55432:5432 \
   -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sawabona postgres:16-alpine
 
 # Wait until PostgreSQL reports it is accepting connections.
-docker exec sawabona-quickstart pg_isready -U postgres -d sawabona
+until docker exec sawabona-quickstart pg_isready -U postgres -d sawabona; do sleep 1; done
 
 SAWABONA_SERVER__ENVIRONMENT=development \
 SAWABONA_DATABASE__URL='postgresql://postgres:postgres@127.0.0.1:55432/sawabona?sslmode=disable' \

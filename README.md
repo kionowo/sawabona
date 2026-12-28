@@ -30,8 +30,7 @@ cargo run -p sawabona-api               # serves on 127.0.0.1:8000
 
 `cargo install --path sawabona-cli` puts `sawabona` on your `PATH`.
 
-**There is no release yet**, so there are no prebuilt binaries and no container
-image: building from source, as above, is the only way to run it today. The
+**There is no standalone engine or CLI release yet**: build those from source. The proof kernel and SDKs are published separately. The
 release workflow publishes CLI archives and the server image
 `ghcr.io/kionowo/sawabona/sawabona-api` from the first tagged version on.
 

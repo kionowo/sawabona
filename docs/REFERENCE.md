@@ -496,7 +496,7 @@ new subscription before the old one ran out and is still paying.
 
 | Event | When | Produced by | Announced once because |
 |---|---|---|---|
-| `license.renewed` | A renewal payment put the licence on its new term — on time, or late (dunning: the card was retried and paid after the licence had expired). Not for a licence the payment leaves out of force: a revoked one, or a suspended one, which a renewal does not lift — except the payment PayPal confirms (`PAYMENT.SALE.COMPLETED`) for a subscription it had suspended after failed payments, which lifts the billing suspension and is announced with `reactivated: true` (see `POST /api/v1/subscription/reactivate`). | The renewal handler, in the transaction that extends the licence, once the plan and seats the invoice states have landed. | The obligation key is `license.renewed:<id>:<new expires_at, unix seconds>`; a provider retry of the same payment does not move the date. |
+| `license.renewed` | A renewal payment put the licence on its new term — on time, or late (dunning: the card was retried and paid after the licence had expired). Not for a licence the payment leaves out of force: a revoked one, or a suspended one, which a renewal does not lift. None of the four current providers implements suspended-subscription reactivation. | The renewal handler, in the transaction that extends the licence, once the plan and seats the invoice states have landed. | The obligation key is `license.renewed:<id>:<new expires_at, unix seconds>`; a provider retry of the same payment does not move the date. |
 
 The payload is `license.created`'s — licence, tenant, product, `plan_slug`,
 `plan_tier`, the new `expires_at`, `billing_interval` — plus `reactivated`:
