@@ -8,8 +8,7 @@ Nothing here depends on anything unpublished.
 
 ## Start here
 
-- **[Getting Started](GETTING-STARTED.md)** — a validated licence in five
-  minutes: server → product → plan → licence → SDK
+- **[Getting Started](GETTING-STARTED.md)** — issue and validate your first licence, with the published SDK
 - **[Reference](REFERENCE.md)** — the same ground at length, plus the CLI, the
   API surface, security practices and troubleshooting
 - **[License service guide](guides/LICENSE-SERVICE-GUIDE.md)** — revoke, rotate,
@@ -50,8 +49,7 @@ Nothing here depends on anything unpublished.
 
 ## Running it yourself
 
-The BUSL's Additional Use Grant lets you operate the engine on infrastructure
-you own. These are yours, not ours.
+The BUSL's Additional Use Grant lets you run the engine on your own infrastructure to license your own software. A third-party licensing service requires a separate licence.
 
 - **[Deployment Guide](guides/DEPLOYMENT-GUIDE.md)** — self-hosting the engine
 - **[Production security checklist](security/PRODUCTION-SECURITY-CHECKLIST.md)**

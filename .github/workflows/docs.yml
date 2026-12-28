@@ -39,6 +39,8 @@ on:
     paths: &docs_paths
       - "docs/**"
       - "mkdocs.yml"
+      - "scripts/check_public_docs.py"
+      - "examples/quickstart.py"
       - "mkdocs_hooks.py"            # it writes robots.txt, redirects and preview tags
       - ".github/workflows/docs.yml"
   pull_request:
@@ -72,7 +74,9 @@ jobs:
         run: pip install -r docs/requirements.txt
 
       - name: Build the site
-        run: mkdocs build --strict -d "$PWD/site"
+        run: |
+          python scripts/check_public_docs.py
+          mkdocs build --strict -d "$PWD/site"
 
       - name: What was built
         run: |

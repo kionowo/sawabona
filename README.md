@@ -37,27 +37,9 @@ release workflow publishes CLI archives and the server image
 
 ## Quickstart
 
-Issue a licence and validate it, end to end:
-
-```bash
-export ADMIN_KEY=test-operator-key   # the config/development.toml fixture
-
-PRODUCT=$(curl -sX POST localhost:8000/api/v1/products \
-  -H "Authorization: ApiKey $ADMIN_KEY" -H 'Content-Type: application/json' \
-  -d '{"name":"My App","slug":"myapp","version":"1.0.0"}' | jq -r .id)
-
-PLAN=$(curl -sX POST localhost:8000/api/v1/plans \
-  -H "Authorization: ApiKey $ADMIN_KEY" -H 'Content-Type: application/json' \
-  -d "{\"name\":\"Pro\",\"product_id\":\"$PRODUCT\",\"slug\":\"pro\",\"tier\":\"tier2\",\"price_monthly\":4900}" | jq -r .id)
-
-curl -sX POST localhost:8000/api/v1/licenses \
-  -H "Authorization: ApiKey $ADMIN_KEY" -H 'Content-Type: application/json' \
-  -d "{\"product_id\":\"$PRODUCT\",\"plan_id\":\"$PLAN\",\"max_activations\":5,\"duration_days\":365}"
-# key: saw_default-tenant_myapp_live_a1b2c3d4e5f6a7b8c9d0_f0e1   ← shown once
-```
-
-The plaintext key is returned exactly once; only its hash is stored. Validating
-it is a two-step geometric proof, which every SDK does for you.
+Follow the [Getting Started guide](docs/GETTING-STARTED.md) to start the engine,
+install the published Python SDK and run the local example. It issues and
+validates a real development licence without any payment provider.
 
 ## Client SDKs
 
@@ -80,8 +62,7 @@ into **your** account and the engine reacts to the provider's webhook.
 
 ## Documentation
 
-**New here? → [Getting started](docs/GETTING-STARTED.md)** — a validated licence
-in five minutes.
+**New here? → [Getting started](docs/GETTING-STARTED.md)** — issue and validate your first licence.
 
 - [Selling your product with Sawabona](docs/guides/ISV-ONBOARDING.md) — your
   payment account, your prices, seats and activations

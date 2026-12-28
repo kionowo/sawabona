@@ -17,6 +17,10 @@ edit_uri: ""
 
 docs_dir: docs
 
+# Build dependencies are not reader-facing documentation.
+exclude_docs: |
+  requirements.txt
+
 # Makes the lowercase form of every page URL work; see the file for why.
 hooks:
   - mkdocs_hooks.py

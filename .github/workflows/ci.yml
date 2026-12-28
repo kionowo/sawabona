@@ -255,7 +255,7 @@ jobs:
       - name: Run integration tests
         # Every provider, as the image ships them: a test of one provider must
         # not fail, or be skipped, because the build left it out.
-        run: cargo test --workspace --tests --features sawabona-api/all-providers
+        run: cargo test --workspace --tests --features sawabona-api/all-providers --no-fail-fast
         env:
           DATABASE_URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
           SAWABONA_DATABASE__URL: postgres://sawabona_test:test123@localhost:5432/sawabona_test
