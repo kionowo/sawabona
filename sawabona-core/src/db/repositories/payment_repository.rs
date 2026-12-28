@@ -3955,53 +3955,6 @@ pub async fn seed_paddle_config_from_env(pool: &PgPool) -> Result<()> {
     Ok(())
 }
 
-/// Seed Flutterwave config from `SAWABONA_FLUTTERWAVE_SECRET_KEY` /
-/// `SAWABONA_FLUTTERWAVE_WEBHOOK_SECRET`. Symmetric with
-/// [`seed_stripe_config_from_env`].
-pub async fn seed_flutterwave_config_from_env(pool: &PgPool) -> Result<()> {
-    let secret_key = match crate::secret_env::var("SAWABONA_FLUTTERWAVE_SECRET_KEY") {
-        Ok(k) if !k.is_empty() => k,
-        _ => {
-            tracing::debug!(
-                "SAWABONA_FLUTTERWAVE_SECRET_KEY not set, skipping Flutterwave config seeding"
-            );
-            return Ok(());
-        }
-    };
-    if let Some(existing) = get_flutterwave_config(pool).await? {
-        refuse_env_and_db_disagreement(
-            pool,
-            "SAWABONA_FLUTTERWAVE_SECRET_KEY",
-            Some(&existing.secret_key_encrypted),
-        )
-        .await?;
-        tracing::debug!("Flutterwave config already seeded, skipping");
-        return Ok(());
-    }
-    tracing::info!("Seeding Flutterwave config from environment variables");
-
-    let webhook_secret = crate::secret_env::var("SAWABONA_FLUTTERWAVE_WEBHOOK_SECRET")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .map(|s| encrypt_secret(s.as_bytes()))
-        .transpose()?;
-
-    let config = FlutterwaveConfig {
-        id: Uuid::new_v4(),
-        enabled: true,
-        secret_key_encrypted: encrypt_secret(secret_key.as_bytes())?,
-        webhook_secret,
-        created_at: chrono::Utc::now(),
-        updated_at: chrono::Utc::now(),
-    };
-    update_flutterwave_config(pool, &config).await?;
-    tracing::info!("Flutterwave config seeded successfully from environment variables");
-    Ok(())
-}
-
-/// Seed PayPal config from `SAWABONA_PAYPAL_SECRET_KEY` /
-/// `SAWABONA_PAYPAL_WEBHOOK_SECRET` / `SAWABONA_PAYPAL_PUBLIC_KEY`.
-/// Symmetric with [`seed_stripe_config_from_env`].
 /// Seed Mollie config from `SAWABONA_MOLLIE_API_KEY` /
 /// `SAWABONA_MOLLIE_NOTIFICATION_URL`.
 ///
@@ -4088,42 +4041,6 @@ pub async fn seed_pawapay_config_from_env(pool: &PgPool) -> Result<()> {
     };
     update_pawapay_config(pool, &config).await?;
     tracing::info!("pawaPay config seeded successfully from environment variables");
-    Ok(())
-}
-
-pub async fn seed_paypal_config_from_env(pool: &PgPool) -> Result<()> {
-    let secret_key = match crate::secret_env::var("SAWABONA_PAYPAL_SECRET_KEY") {
-        Ok(k) if !k.is_empty() => k,
-        _ => {
-            tracing::debug!("SAWABONA_PAYPAL_SECRET_KEY not set, skipping PayPal config seeding");
-            return Ok(());
-        }
-    };
-    if get_paypal_config(pool).await?.is_some() {
-        tracing::debug!("PayPal config already seeded, skipping");
-        return Ok(());
-    }
-    tracing::info!("Seeding PayPal config from environment variables");
-
-    let webhook_secret = crate::secret_env::var("SAWABONA_PAYPAL_WEBHOOK_SECRET")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .map(|s| encrypt_secret(s.as_bytes()))
-        .transpose()?;
-
-    let config = PayPalConfig {
-        id: Uuid::new_v4(),
-        enabled: true,
-        public_key: crate::secret_env::var("SAWABONA_PAYPAL_PUBLIC_KEY")
-            .ok()
-            .filter(|s| !s.is_empty()),
-        secret_key_encrypted: encrypt_secret(secret_key.as_bytes())?,
-        webhook_secret,
-        created_at: chrono::Utc::now(),
-        updated_at: chrono::Utc::now(),
-    };
-    update_paypal_config(pool, &config).await?;
-    tracing::info!("PayPal config seeded successfully from environment variables");
     Ok(())
 }
 

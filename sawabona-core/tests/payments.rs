@@ -42,8 +42,6 @@ mod payment_provider_tests {
         // purpose: deriving them from the enum would assert nothing, and a
         // rename that broke every deployment's configuration would pass.
         assert_eq!(PaymentProvider::Stripe.to_string(), "stripe");
-        assert_eq!(PaymentProvider::Flutterwave.to_string(), "flutterwave");
-        assert_eq!(PaymentProvider::PayPal.to_string(), "paypal");
         assert_eq!(PaymentProvider::Paddle.to_string(), "paddle");
         assert_eq!(PaymentProvider::Mollie.to_string(), "mollie");
         // Lower case, one word. The company writes itself "pawaPay", and the
@@ -51,7 +49,21 @@ mod payment_provider_tests {
         // and matched on a route, where a capital is a support ticket.
         assert_eq!(PaymentProvider::PawaPay.to_string(), "pawapay");
         // And nothing is missing: every variant is pinned above.
-        assert_eq!(PaymentProvider::ALL.len(), 6);
+        assert_eq!(PaymentProvider::ALL.len(), 4);
+    }
+
+    #[test]
+    fn retired_provider_slugs_are_historical_only() {
+        use sawabona_core::services::payments::factory::PaymentProviderFactory;
+        for (provider, slug) in [
+            (PaymentProvider::Flutterwave, "flutterwave"),
+            (PaymentProvider::PayPal, "paypal"),
+        ] {
+            assert_eq!(provider.to_string(), slug);
+            assert!(!PaymentProvider::ALL.contains(&provider));
+            assert!(slug.parse::<PaymentProvider>().is_err());
+            assert!(PaymentProviderFactory::base_url_override(provider).is_none());
+        }
     }
 
     #[test]

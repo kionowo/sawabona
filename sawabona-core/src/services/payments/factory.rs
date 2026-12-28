@@ -480,8 +480,7 @@ impl PaymentProviderFactory {
     pub fn base_url_override(provider: PaymentProvider) -> Option<String> {
         let key = match provider {
             PaymentProvider::Stripe => "SAWABONA_PAYMENT__STRIPE__BASE_URL",
-            PaymentProvider::Flutterwave => "SAWABONA_PAYMENT__FLUTTERWAVE__BASE_URL",
-            PaymentProvider::PayPal => "SAWABONA_PAYMENT__PAYPAL__BASE_URL",
+            PaymentProvider::Flutterwave | PaymentProvider::PayPal => return None,
             PaymentProvider::Paddle => "SAWABONA_PAYMENT__PADDLE__BASE_URL",
             PaymentProvider::Mollie => "SAWABONA_PAYMENT__MOLLIE__BASE_URL",
             PaymentProvider::PawaPay => "SAWABONA_PAYMENT__PAWAPAY__BASE_URL",
