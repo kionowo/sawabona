@@ -754,7 +754,7 @@ fn seal_dead_letter_payload(
     path = "/api/v1/webhooks/{provider}",
     params(
         ("provider" = String, Path,
-         description = "Provider slug: stripe | flutterwave | paypal | paddle | mollie"),
+         description = "Provider slug: stripe | paddle | mollie | pawapay"),
     ),
     request_body(content = String, description = "Raw signed webhook payload from the provider"),
     responses(
@@ -857,42 +857,12 @@ async fn handle_webhook_inner(
                 .and_then(|h| h.to_str().ok())
                 .map(|s| s.to_string())
         }
-        PaymentProvider::Flutterwave => req
-            .headers()
-            .get("verif-hash")
-            .and_then(|h| h.to_str().ok())
-            .map(|s| s.to_string()),
-        // **PayPal has no signing secret.** It verifies a notification FOR
-        // you: the five transmission headers and the webhook's id go back to
-        // PayPal, which answers SUCCESS or FAILURE. One header cannot carry
-        // five, so they are packed into the same small JSON envelope pawaPay
-        // needed, and the provider crate unpacks it.
-        PaymentProvider::PayPal => {
-            let h = |name: &str| {
-                req.headers()
-                    .get(name)
-                    .and_then(|v| v.to_str().ok())
-                    .unwrap_or_default()
-                    .to_string()
-            };
-            let envelope = json!({
-                "auth_algo": h("paypal-auth-algo"),
-                "cert_url": h("paypal-cert-url"),
-                "transmission_id": h("paypal-transmission-id"),
-                "transmission_sig": h("paypal-transmission-sig"),
-                "transmission_time": h("paypal-transmission-time"),
-            });
-            // Absent when the request carried none of them: `None` is "this
-            // request forgot its signature", which is the 401 below.
-            if envelope["transmission_id"]
-                .as_str()
-                .unwrap_or_default()
-                .is_empty()
-            {
-                None
-            } else {
-                Some(envelope.to_string())
-            }
+        PaymentProvider::Flutterwave | PaymentProvider::PayPal => {
+            return Ok(refusal(
+                StatusCode::BAD_REQUEST,
+                None,
+                "Retired payment provider",
+            ));
         }
         PaymentProvider::Paddle => req
             .headers()

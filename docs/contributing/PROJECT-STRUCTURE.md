@@ -45,8 +45,8 @@ sawabona/
 ├── sawabona-cli/              # The `sawabona` command
 │   └── src/commands/          # db, license, product, plan, key, server, config, health, init, interactive
 │
-├── sawabona-payments/         # One crate per provider: stripe, paddle, paypal,
-│                              #   flutterwave, mollie, pawapay (cargo features)
+├── sawabona-payments/         # One crate per provider: stripe, paddle,
+│                              #   mollie, pawapay (cargo features)
 ├── templates/                 # Starter projects per provider (`sawabona init provider`)
 ├── examples/                  # catalog.example.toml, self-hosted deployment, CLI, webhooks
 ├── deploy/kubernetes/         # Kubernetes manifests for a self-hosted engine
@@ -90,7 +90,7 @@ sawabona_core
 │   ├── UsageRight
 │   ├── ValidationLog
 │   ├── Webhook (event log + endpoints)
-│   └── payment_integration (Stripe/Paddle/PayPal/Flutterwave/Mollie/pawaPay configs; secrets encrypted at rest)
+│   └── payment_integration (Stripe/Paddle/Mollie/pawaPay; legacy storage retained configs; secrets encrypted at rest)
 ├── catalog           # signed entitlements, catalogue snapshots, refusal codes
 ├── security          # API keys, TOTP, IP allowlist, fingerprint, monitoring
 ├── webhooks          # outgoing webhooks: dispatcher, licence-expiry sweep, SSRF guard

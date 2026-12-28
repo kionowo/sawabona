@@ -144,28 +144,11 @@ fn the_reactivation_route_is_the_customers_and_nothing_schedules_it() {
 }
 
 #[test]
-fn paypal_is_only_ever_told_to_activate_or_collect_from_the_reactivation() {
-    // The two calls that restart billing and take the debt. In the PayPal
-    // adapter, both must sit inside `reactivate_suspended_subscription`.
-    let (_, text) = production_sources()
-        .into_iter()
-        .find(|(f, _)| f == "sawabona-payments/payment-paypal/src/provider.rs")
-        .expect("the PayPal adapter");
-    let start = text
-        .find("async fn reactivate_suspended_subscription(")
-        .expect("the reactivation");
-    let end = start
-        + text[start..]
-            .find("\n    async fn ")
-            .expect("the next method");
-    for needle in ["/activate\"", "/capture\""] {
-        let all: Vec<usize> = text.match_indices(needle).map(|(i, _)| i).collect();
-        assert!(!all.is_empty(), "{needle} not found");
-        assert!(
-            all.iter().all(|&i| i > start && i < end),
-            "{needle} appears outside the customer's reactivation"
-        );
-    }
+fn retired_adapters_are_absent() {
+    assert!(!production_sources()
+        .iter()
+        .any(|(f, _)| f.starts_with("sawabona-payments/payment-paypal/")
+            || f.starts_with("sawabona-payments/payment-flutterwave/")));
 }
 
 #[test]

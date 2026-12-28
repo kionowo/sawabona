@@ -12,7 +12,7 @@ POST /api/v1/webhooks/{provider}               # the engine's own payment accoun
 POST /api/v1/webhooks/{provider}/t/{tenant}    # a vendor collecting on their own account
 ```
 
-`{provider}` is one of `stripe`, `paddle`, `paypal`, `flutterwave`, `mollie`,
+`{provider}` is one of `stripe`, `paddle`, `mollie`,
 `pawapay`, and must be compiled in and listed in `SAWABONA_PAYMENT_PROVIDERS`.
 
 ## Stripe

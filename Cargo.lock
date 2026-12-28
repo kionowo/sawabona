@@ -4859,11 +4859,9 @@ dependencies = [
  "redis",
  "rstest",
  "sawabona-core",
- "sawabona-payment-flutterwave",
  "sawabona-payment-mollie",
  "sawabona-payment-paddle",
  "sawabona-payment-pawapay",
- "sawabona-payment-paypal",
  "sawabona-payment-stripe",
  "serde",
  "serde_json",
@@ -4972,26 +4970,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sawabona-payment-flutterwave"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "chrono",
- "hex",
- "hmac 0.13.0",
- "reqwest",
- "sawabona-core",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "sha2 0.11.3",
- "tokio",
- "tokio-test",
- "tracing",
- "wiremock",
-]
-
-[[package]]
 name = "sawabona-payment-mollie"
 version = "0.1.0"
 dependencies = [
@@ -5035,26 +5013,6 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "p256",
- "reqwest",
- "sawabona-core",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tokio",
- "tokio-test",
- "tracing",
- "uuid",
- "wiremock",
-]
-
-[[package]]
-name = "sawabona-payment-paypal"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "chrono",
- "hex",
  "reqwest",
  "sawabona-core",
  "serde",

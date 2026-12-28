@@ -145,7 +145,7 @@ secret on both sides, so nothing on the wire announces which of the three it is.
 
 ### Choosing a provider
 
-Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration. Pick by region, and by what you sell.
+Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate. Pick by region, and by what you sell.
 
 **They are not interchangeable, and one difference decides a business model.**
 Only Stripe and Paddle declare `meters_usage`: everywhere else a subscription is
@@ -482,7 +482,7 @@ cancel — they keep the period they paid for, to the day — but when it ends:
 
 | Event | When | Produced by | Announced once because |
 |---|---|---|---|
-| `license.suspended` | The provider's terminal event (Stripe `customer.subscription.deleted`, Paddle `subscription.canceled`, PayPal and Flutterwave equivalents) suspends the licence at period end. | The webhook handler, in the transaction that suspends the licence. | The obligation key is `license.suspended:<id>:<updated_at of the suspended row>`; a provider replay does not move the row. |
+| `license.suspended` | The provider's terminal event (Stripe `customer.subscription.deleted`, Paddle `subscription.canceled`, Mollie equivalents) suspends the licence at period end. | The webhook handler, in the transaction that suspends the licence. | The obligation key is `license.suspended:<id>:<updated_at of the suspended row>`; a provider replay does not move the row. |
 | `license.expired` | A subscription licence is still `active` (or `pending_activation`) and its `expires_at` has passed with no renewal — how a Mollie subscription ends, and the backstop for a terminal event that never arrived. The licence's status is not changed. | A sweep every `SAWABONA_WEBHOOKS__LICENSE_EXPIRY_INTERVAL_SECS` (600 s by default). | The obligation key is `license.expired:<id>:<expires_at, unix seconds>`. A renewal moves `expires_at`, so nothing is due before the new date — and that later expiry is announced too. |
 
 Both carry the same payload as `license.revoked` (licence, tenant, product,

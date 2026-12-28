@@ -1,6 +1,6 @@
 # Payment architecture
 
-> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+> Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 How the engine takes payments, turns them into licences, and undoes them.
 
@@ -18,8 +18,6 @@ registered (default `stripe`).
 | --------------- | ------------------------------ | ---------------- | ---------------------------------------- |
 | **Stripe**      | Global, high volume            | Worldwide        | HMAC-SHA256 over `t.body`, `Stripe-Signature` |
 | **Paddle**      | SaaS, merchant-of-record (tax) | Worldwide / EU   | HMAC-SHA256 over `ts:body`, `Paddle-Signature` |
-| **Flutterwave** | African markets                | Africa           | `verif-hash` shared-secret compare       |
-| **PayPal**    | Buyers who already have an account | Worldwide    | PayPal verifies for you: the five `paypal-transmission-*` headers plus the webhook id go back to it |
 | **Mollie**      | European ISVs, SEPA/iDEAL      | Europe           | *none* — the payment is read back over an authenticated call |
 | **pawaPay**     | Mobile money, prepaid periods  | Africa           | HTTP message signature (RFC 9421) checked against pawaPay's published key; unsigned callbacks are refused |
 
@@ -36,8 +34,6 @@ registered (default `stripe`).
 1. **sawabona-core** - Core abstractions and traits (no provider implementations)
 2. **sawabona-payments/** - The provider crates, all workspace members
    - `payment-stripe/` - Stripe provider implementation
-   - `payment-flutterwave/` - Flutterwave provider implementation
-   - `payment-paypal/` - PayPal provider implementation
    - `payment-paddle/` - Paddle (Paddle Billing) provider implementation
    - `payment-mollie/` - Mollie provider implementation
    - `payment-pawapay/` - pawaPay provider implementation
@@ -101,8 +97,6 @@ never trigger issuance for a different provider.
 | ----------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Stripe      | `checkout.session.completed`, `invoice.payment_succeeded`      | the billed invoice line's `pricing.price_details.price` (API ≥ 2025-11) or `price.id` (older) / `metadata.sawabona_plan_id`, stamped by the checkout (`metadata.stripe_price_id` on older sessions) |
 | Paddle      | `transaction.completed` (the subscription events name no payment, so they deliver nothing) | `data.items[0].price.id` / `custom_data.sawabona_price_id` |
-| PayPal      | `BILLING.SUBSCRIPTION.ACTIVATED`, `PAYMENT.SALE.COMPLETED`, `PAYMENT.CAPTURE.COMPLETED` | `resource.plan_id` (or `resource.billing_agreement.plan_id`) |
-| Flutterwave | `charge.completed`                                             | `data.plan` / `meta.sawabona_plan_id` |
 | Mollie      | `payment.paid` *(synthesised — see below)*                     | `metadata.sawabona_plan_id` |
 | pawaPay     | `deposit.completed` *(synthesised from the deposit's status)*  | `sawabona_plan_id` in the deposit's `metadata`, set by the checkout |
 
@@ -111,25 +105,18 @@ Each identifier is then looked up in the price mappings written with
 
 ### What the engine does for an ISV's own account
 
-| | Stripe | Paddle | Mollie | PayPal (legacy) | Flutterwave (legacy) | pawaPay |
-|---|---|---|---|---|---|---|
-| Key proved before storing | ✅ | ✅ `GET /event-types` | ✅ `GET /methods` | ✅ `POST /v1/oauth2/token` | ✅ `GET /balances` | ✅ `GET /v2/active-conf` |
-| Webhook intake registered | ✅ | ✅ `POST /notification-settings` | n/a — told per payment | dashboard, one URL per account | dashboard, one URL per environment | dashboard, with signed callbacks switched on |
-| Billing portal | ✅ | ✅ `POST /customers/{id}/portal-sessions` | ✗ | ✗ | ✗ | ✗ |
-| Plan change in place (`/subscription/plan`) | ✅ | ✅ | ✅ at the next renewal | ✗ | ✗ | ✗ |
-| Cancel at period end, and take it back (`/subscription/cancel`, `/subscription/resume`) | ✅ | ✅ | ✅ | ✗ | ✗ | ✗ |
-| Reactivate a suspended subscription (`/subscription/reactivate`) | ✗ | ✗ | ✗ | ✅ | ✗ | ✗ |
-| Usage billed (`/subscription/usage`) | ✅ | ✅ | ✗ | ✗ | ✗ | ✗ |
+| | Stripe | Paddle | Mollie | pawaPay |
+|---|---|---|---|---|
+| Key proved before storing | ✅ | ✅ `GET /event-types` | ✅ `GET /methods` | ✅ `GET /v2/active-conf` |
+| Webhook intake registered | ✅ | ✅ `POST /notification-settings` | n/a — told per payment | dashboard, with signed callbacks switched on |
+| Billing portal | ✅ | ✅ `POST /customers/{id}/portal-sessions` | ✗ | ✗ |
+| Plan change in place (`/subscription/plan`) | ✅ | ✅ | ✅ at the next renewal | ✗ |
+| Cancel at period end, and take it back (`/subscription/cancel`, `/subscription/resume`) | ✅ | ✅ | ✅ | ✗ |
+| Reactivate a suspended subscription (`/subscription/reactivate`) | ✗ | ✗ | ✗ | ✗ |
+| Usage billed (`/subscription/usage`) | ✅ | ✅ | ✗ | ✗ |
 
 pawaPay sells no subscription, so the rows after the second do not apply to
 it. `GET /api/v1/payment-capabilities` is the answer to trust over this table.
-
-**PayPal has no portal here.** A PayPal subscription is managed from inside the
-buyer's own PayPal account, a page the engine cannot open for them; the adapter
-declares `billing_portal: false` and the route refuses rather than send the
-customer somewhere that does not exist. `create_billing_portal_session` still
-takes both the customer and the subscription identifier, so a provider whose
-portal is keyed on the subscription can be added without changing the callers.
 
 **Cadence has two spellings.** A price mapping stores `month` or `year`.
 `POST /api/v1/subscription/plan` accepts what a product shows a customer —
@@ -193,8 +180,6 @@ back would keep working software indefinitely.
 |---|---|---|
 | Stripe | `charge.refunded`, `charge.dispute.created` | `data.object.payment_intent`, or `data.object.charge` on a dispute |
 | Paddle | `adjustment.created`, `adjustment.updated` — only `action: refund` with `status: approved` (a refund is created pending approval and approved later), or `action: chargeback` | `data.transaction_id` |
-| PayPal | `PAYMENT.SALE.REFUNDED`, `PAYMENT.CAPTURE.REFUNDED`, `CUSTOMER.DISPUTE.CREATED` (treated as a chargeback) | the sale or capture the refund names (see below) |
-| Flutterwave | `refund.completed` — **off by default**, their support must enable it per account | `data.charge_id` |
 | Mollie | `payment.refunded`, `payment.chargeback` — *synthesised*, see below | `data.id` |
 | pawaPay | `refund.completed` — *synthesised* from a refund whose final status is `COMPLETED` | the deposit the refund names |
 
@@ -230,7 +215,7 @@ refund is treated as partial and an operator is told.
 provider cannot be asked — no connection, a timeout, a 5xx, a 429, rejected
 credentials — the size of the refund is unknown. The event is then refused with
 503 `lifecycle_incomplete`, and the provider delivers it again later. Only a
-404 or 410 (and, at Flutterwave, a 400 for an unknown transaction) means "no
+404 or 410 means "no
 such payment". Reading an outage as "no such payment" would size a full refund
 that arrived during it as partial, acknowledge it, and leave the licence valid.
 
@@ -240,28 +225,8 @@ Where each provider reads the payment back:
 |---|---|
 | Stripe | `GET /v1/payment_intents/{id}` |
 | Paddle | `GET /transactions/{id}` — `details.totals.grand_total`, tax included like the adjustment's `totals.total` |
-| PayPal | `GET /v2/payments/captures/{id}`; if PayPal has no such capture, `GET /v1/payments/sale/{id}` (a subscription renewal is a v1 sale) |
-| Flutterwave | `GET /transactions/{id}/verify` for the numeric id a refund names; `verify_by_reference` for our own `saw-…` reference |
 | Mollie | `GET /payments/{id}` |
 | pawaPay | `GET /v2/deposits/{id}` (`NOT_FOUND` means no such deposit) |
-
-**Flutterwave amounts follow the currency's exponent.** XOF, XAF, UGX and RWF
-have no minor unit. A checkout for 5000 XOF sends `"5000"`, and a receipt or
-refund of `5000` XOF reads as 5000, never as `"50.00"`. A Flutterwave refund
-often states no currency; its amount is then read in the currency of the
-payment it refunds. Mollie follows the same rule for JPY (`"1000"`, not
-`"10.00"`).
-
-**PayPal states money as a decimal string with its currency**, and the engine
-reads it with the same currency-aware conversion the PayPal provider uses, so
-`"5000"` JPY is 5000 and `"49.99"` USD is 4999. It reads the running total
-first — `seller_payable_breakdown.total_refunded_amount` on a v2
-`PAYMENT.CAPTURE.REFUNDED`, `total_refunded_amount` on a v1
-`PAYMENT.SALE.REFUNDED` — so two partial refunds that finish the payment
-revoke. A v1 refund's negative `amount.total` counts as the amount refunded. A
-v2 capture refund names its capture only through its `up` link
-(`…/v2/payments/captures/{id}`), and that capture is what the licence was
-recorded under.
 
 A **chargeback** skips that check: the card network does not reverse a fraction
 on the vendor's behalf. `chargeback_warning` is deliberately NOT acted on — the
@@ -427,8 +392,6 @@ question a gateway has: can the volume I am about to accept ever be billed?
 | Stripe | **yes** | A Billing Meter and a price that points at one. Billed as it arrives |
 | Paddle | **yes** | No usage endpoint, so `POST /subscriptions/{id}/charge`, settled once per period. No idempotency key either — see below |
 | Mollie | no | The subscription's amount is fixed at creation and nothing can be added to it |
-| PayPal | no | The same |
-| Flutterwave | no | The same |
 | pawaPay | no | The same |
 
 ### Then report
@@ -558,8 +521,6 @@ not create a second one.
 | ----------- | -------------------------------------------- |
 | Stripe      | `customer.subscription.deleted`              |
 | Paddle      | `subscription.canceled`                      |
-| PayPal      | `BILLING.SUBSCRIPTION.CANCELLED`, `BILLING.SUBSCRIPTION.SUSPENDED`, `BILLING.SUBSCRIPTION.EXPIRED` |
-| Flutterwave | `subscription.cancelled`                     |
 | Mollie      | *(none — Mollie announces no ending. A cancelled subscription simply opens no further payment, so its licence expires at the end of the paid period plus the renewal grace, and is announced as `license.expired`)* |
 | pawaPay     | *(none — a mobile-money wallet cannot be charged again without its owner; every sale is a prepaid period)* |
 
@@ -675,11 +636,6 @@ SAWABONA_STRIPE_WEBHOOK_SECRET=whsec_...
 # provider is registered via SAWABONA_PAYMENT_PROVIDERS and its API key is set)
 SAWABONA_PADDLE_API_KEY=...
 SAWABONA_PADDLE_WEBHOOK_SECRET=...
-SAWABONA_FLUTTERWAVE_SECRET_KEY=...
-SAWABONA_FLUTTERWAVE_WEBHOOK_SECRET=...
-SAWABONA_PAYPAL_SECRET_KEY=client_id:client_secret    # the pair, in one value
-SAWABONA_PAYPAL_WEBHOOK_SECRET=...   # the webhook id; PayPal verifies against it
-SAWABONA_PAYPAL_PUBLIC_KEY=...       # optional; stored, not read by the provider
 SAWABONA_MOLLIE_API_KEY=...
 SAWABONA_MOLLIE_NOTIFICATION_URL=https://api.example.com/api/v1/webhooks/mollie
 SAWABONA_PAWAPAY_API_TOKEN=...
@@ -697,14 +653,13 @@ registered providers are resolved (from `SAWABONA_PAYMENT_PROVIDERS`, default
 `stripe`), `sawabona-api/src/lib.rs` calls the matching per-provider seed helper
 in `sawabona-core/src/db/repositories/payment_repository.rs`
 (`seed_stripe_config_from_env`, `seed_paddle_config_from_env`,
-`seed_flutterwave_config_from_env`, `seed_paypal_config_from_env`,
 `seed_mollie_config_from_env`, `seed_pawapay_config_from_env`).
 
 Each seed helper, for its provider:
 
 1. No-ops if the provider's primary secret env var is unset/empty (see table below).
 2. No-ops if a config row already exists (it never overwrites a configured provider).
-   For Stripe, Paddle, Flutterwave and pawaPay, a variable that names a
+   For Stripe, Paddle and pawaPay, a variable that names a
    different key from the stored one is logged as ignored: a stored key is
    changed through the admin API, not by the environment.
 3. Otherwise encrypts the secret(s) at rest (AES-256-GCM, keyed by
@@ -719,8 +674,6 @@ even if its env vars are set.
 | ----------- | -------------------------------- | ----------------------------------------------------------------------------------- |
 | Stripe      | `SAWABONA_STRIPE_SECRET_KEY`     | `SAWABONA_STRIPE_WEBHOOK_SECRET`                                                     |
 | Paddle      | `SAWABONA_PADDLE_API_KEY`        | `SAWABONA_PADDLE_WEBHOOK_SECRET`                                                     |
-| Flutterwave | `SAWABONA_FLUTTERWAVE_SECRET_KEY`| `SAWABONA_FLUTTERWAVE_WEBHOOK_SECRET`                                                |
-| PayPal    | `SAWABONA_PAYPAL_SECRET_KEY`   | `SAWABONA_PAYPAL_WEBHOOK_SECRET`, `SAWABONA_PAYPAL_PUBLIC_KEY`                   |
 | Mollie      | `SAWABONA_MOLLIE_API_KEY`        | `SAWABONA_MOLLIE_NOTIFICATION_URL` (no webhook secret — Mollie does not sign)        |
 | pawaPay     | `SAWABONA_PAWAPAY_API_TOKEN`     | `SAWABONA_PAYMENT__PAWAPAY__DEFAULT_COUNTRY`                                         |
 
@@ -745,8 +698,7 @@ encrypted API key/token and, where the provider has one, a webhook secret):
 
 - `stripe_config`
 - `paddle_config`
-- `flutterwave_config`
-- `paypal_config`
+- `flutterwave_config` and `paypal_config` are retained historical tables; no new direct integrations use them.
 - `mollie_config` — also stores `notification_url`; no `webhook_secret`, because Mollie does not sign
 - `pawapay_config` — no `webhook_secret` either: pawaPay signs with its own key and publishes the public half
 
@@ -827,23 +779,6 @@ POST /api/v1/webhooks/{provider}
   guard then mints a licence once per payment rather than once per call.
 - Mollie explicitly recommends against IP allow-listing; its addresses change.
 
-### PayPal
-
-- Headers: `paypal-transmission-id`, `paypal-transmission-time`, `paypal-transmission-sig`,
-  `paypal-cert-url`, `paypal-auth-algo` — packed into one envelope by the route, the same
-  arrangement pawaPay needed, because one header cannot carry five
-- Scheme: **PayPal verifies for you.** There is no signing secret to compare against; the
-  headers and the webhook's id go back to PayPal, which answers SUCCESS or FAILURE. The
-  webhook id is stored where the other providers keep their signing secret
-- Credentials: `client_id:client_secret` in one value — the pair PayPal issues together
-  and checks together
-
-### Flutterwave
-
-- Header: `verif-hash`
-- Scheme: constant-time equality of the header against the configured `secret_hash`
-  (Flutterwave does not sign the body)
-
 ### pawaPay
 
 - Headers: `Signature`, `Signature-Input` and `Content-Digest` (HTTP message
@@ -900,8 +835,7 @@ Each provider has a starter template to help you get started quickly:
 sawabona init provider --provider stripe --output ./my-stripe-integration
 ```
 
-Templates exist for five providers: `stripe`, `paddle`, `mollie`, `paypal`,
-`flutterwave` (there is no pawaPay template). Run the command from the root
+Templates exist for three providers: `stripe`, `paddle`, `mollie` (there is no pawaPay template). Run the command from the root
 of a checkout of this repository: the templates are read from its `templates/`
 directory.
 

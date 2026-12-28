@@ -49,8 +49,6 @@ sawabona-core = { path = "../sawabona-core", version = "0.1.0", features = ["act
 # only; switch in any combination via `--features paypal,paddle,…` or pull
 # everything with `--features all-providers`.
 sawabona-payment-stripe       = { path = "../sawabona-payments/payment-stripe", version = "0.1.0",       optional = true }
-sawabona-payment-flutterwave  = { path = "../sawabona-payments/payment-flutterwave", version = "0.1.0",  optional = true }
-sawabona-payment-paypal     = { path = "../sawabona-payments/payment-paypal", version = "0.1.0",     optional = true }
 sawabona-payment-paddle       = { path = "../sawabona-payments/payment-paddle", version = "0.1.0",       optional = true }
 sawabona-payment-mollie       = { path = "../sawabona-payments/payment-mollie", version = "0.1.0",       optional = true }
 sawabona-payment-pawapay      = { path = "../sawabona-payments/payment-pawapay", version = "0.1.0",      optional = true }
@@ -67,8 +65,7 @@ hex = { workspace = true }
 hmac = { workspace = true }
 sha2 = { workspace = true }
 serial_test = "4"
-# The stand-in payment provider in tests/paypal_refund_reversal_tests.rs
-# implements the engine's async provider trait.
+# Test providers implement the engine's async provider trait.
 async-trait = { workspace = true }
 
 [features]
@@ -77,12 +74,10 @@ swagger-ui = ["utoipa-swagger-ui"]
 
 # Per-provider opt-in. Compile in only the providers you actually run.
 stripe       = ["dep:sawabona-payment-stripe"]
-flutterwave  = ["dep:sawabona-payment-flutterwave"]
-paypal     = ["dep:sawabona-payment-paypal"]
 paddle       = ["dep:sawabona-payment-paddle"]
 mollie       = ["dep:sawabona-payment-mollie"]
 pawapay      = ["dep:sawabona-payment-pawapay"]
-all-providers = ["stripe", "flutterwave", "paypal", "paddle", "mollie", "pawapay"]
+all-providers = ["stripe", "paddle", "mollie", "pawapay"]
 
 # A pawaPay account read through the provider itself: without the provider
 # compiled in, every assertion meets "Provider PawaPay not registered" and the

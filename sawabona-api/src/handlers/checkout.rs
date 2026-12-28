@@ -38,7 +38,7 @@ use crate::state::AppState;
 /// Open a hosted checkout session for a first payment.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateCheckoutRequest {
-    /// Provider slug: `stripe` | `flutterwave` | `paypal` | `paddle` | `mollie`.
+    /// Provider slug: `stripe` | `paddle` | `mollie` | `pawapay`.
     pub provider: String,
     /// The provider price/plan identifier being bought.
     pub price_id: String,

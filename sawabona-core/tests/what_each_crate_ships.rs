@@ -34,10 +34,8 @@ const BUSL_CRATES: &[&str] = &[
     "sawabona-cli",
     "sawabona-payments/payment-stripe",
     "sawabona-payments/payment-paddle",
-    "sawabona-payments/payment-flutterwave",
     "sawabona-payments/payment-mollie",
     "sawabona-payments/payment-pawapay",
-    "sawabona-payments/payment-paypal",
 ];
 
 /// The proof kernel: what runs on the machine being restricted. A party

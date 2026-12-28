@@ -167,7 +167,7 @@ owner's account again. That is an offboarding step, not a cleanup.
 
 ## What works with which payment provider
 
-Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 **Licensing works with the four offered providers.** Issue, validate, revoke, count devices, cut off on cancellation — Stripe, Paddle, Mollie and pawaPay implement the webhook verification this needs. One of them — pawaPay —
 sells a period paid once up front and nothing recurring, so the rows about
@@ -184,25 +184,25 @@ by a button that refuses.
 
 **Self-serve commerce is complete on Stripe, and implemented on Paddle:**
 
-| Capability | Stripe | Paddle | PayPal (legacy) | Flutterwave (legacy) | Mollie | pawaPay |
-|---|---|---|---|---|---|---|
-| **Usage or overage can be billed** | ✅ | ✅ | ✗⁸ | ✗⁸ | ✗⁸ | ✗⁸ |
-| Licensing, validation, kill-switch | ✅ | ✅ | ✅ | ✅ | 🟡 | n/a¹ |
-| **Refund / chargeback revokes the licence** | 🟡 | 🟡 | 🟡 | 🟡³ | 🟡 | 🟡 |
-| **Plan change applied to the licence** | ✅ | ✅ | ✅ | ✅ | 🟡 | n/a¹ |
-| **Renewal extends the licence** | ✅ | ✅ | ✅ | ✅ | 🟡 | n/a¹ |
-| Hosted checkout | ✅ | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
-| **Prepaid period sold outright** | ✅ | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
-| Billing portal | ✅ | 🟡 | ✗⁵ | ✗ | ✗⁹ | ✗ |
-| Plan change from the product (`/subscription/plan`) | ✅ | 🟡 | ✗ | ✗ | 🟡⁹ | ✗ |
-| Customer's cancel, access kept to period end (`/subscription/cancel`) | 🟡 | 🟡 | ✗¹⁰ | ✗¹⁰ | 🟡 | n/a¹ |
-| Taking that cancel back (`/subscription/resume`) | 🟡 | 🟡 | ✗¹⁰ | ✗¹⁰ | 🟡⁹ | n/a¹ |
-| Customer's reactivation of a suspended subscription (`/subscription/reactivate`) | n/a¹¹ | n/a¹¹ | 🟡¹¹ | n/a¹¹ | n/a¹¹ | n/a¹ |
-| Receipts | ✅ | MoR² | 🟡 | 🟡 | 🟡 | 🟡 |
-| Auto-registering the webhook endpoint | ✅ | 🟡 | ✗⁶ | ✗⁶ | n/a⁴ | ✗⁶ |
-| Key proved before it is stored | ✅ | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
-| **Mobile money** | ✗ | ✗ | ✗ | 🟡 | ✗ | ✅⁷ |
-| **Merchant of record (handles VAT)** | ✗ | ✅ | ✗ | ✗ | ✗ | ✗ |
+| Capability | Stripe | Paddle | Mollie | pawaPay |
+|---|---|---|---|---|
+| **Usage or overage can be billed** | ✅ | ✅ | ✗⁸ | ✗⁸ |
+| Licensing, validation, kill-switch | ✅ | ✅ | 🟡 | n/a¹ |
+| **Refund / chargeback revokes the licence** | 🟡 | 🟡 | 🟡 | 🟡 |
+| **Plan change applied to the licence** | ✅ | ✅ | 🟡 | n/a¹ |
+| **Renewal extends the licence** | ✅ | ✅ | 🟡 | n/a¹ |
+| Hosted checkout | ✅ | 🟡 | 🟡 | 🟡 |
+| **Prepaid period sold outright** | ✅ | 🟡 | 🟡 | 🟡 |
+| Billing portal | ✅ | 🟡 | ✗⁹ | ✗ |
+| Plan change from the product (`/subscription/plan`) | ✅ | 🟡 | 🟡⁹ | ✗ |
+| Customer's cancel, access kept to period end (`/subscription/cancel`) | 🟡 | 🟡 | 🟡 | n/a¹ |
+| Taking that cancel back (`/subscription/resume`) | 🟡 | 🟡 | 🟡⁹ | n/a¹ |
+| Customer's reactivation of a suspended subscription (`/subscription/reactivate`) | n/a | n/a | n/a | n/a¹ |
+| Receipts | ✅ | MoR² | 🟡 | 🟡 |
+| Auto-registering the webhook endpoint | ✅ | 🟡 | n/a⁴ | ✗⁶ |
+| Key proved before it is stored | ✅ | 🟡 | 🟡 | 🟡 |
+| **Mobile money** | ✗ | ✗ | ✗ | ✅⁷ |
+| **Merchant of record (handles VAT)** | ✗ | ✅ | ✗ | ✗ |
 
 ¹ pawaPay sells **one-off periods only**: nothing recurring exists to renew,
 change or cut off. Mollie sells both — a subscription is its two-step flow, a
@@ -217,24 +217,6 @@ cannot be revived; taking a cancel back creates a new one on the same mandate,
 starting the day the old one would have charged, and the engine re-links the
 licence to it.
 
-¹⁰ Their own cancellation announces the subscription as over at once, and the
-engine ends the licence on that event, so a period-end cancel would cut off
-somebody who has paid. The route refuses with
-`provider_cannot_cancel_at_period_end` rather than do that.
-
-¹¹ **Nothing is charged or reactivated without the customer's explicit
-confirmation.** Only PayPal suspends a subscription whose payments failed and
-can bring it back: the page shows the outstanding balance
-(`GET /api/v1/subscription` → `amount_due`), the customer confirms that amount,
-and `/subscription/reactivate` collects it and reactivates. The licence comes
-back when PayPal confirms the payment (`PAYMENT.SALE.COMPLETED`), never on the
-activation alone. No job of the engine reactivates anything by itself.
-Provider dunning — the automatic retries the customer agreed to while the
-subscription is still active — is the provider's own and unchanged; a
-suspended or stopped subscription is past it. Stripe, Paddle and Flutterwave
-end a subscription whose payments failed, and Mollie has no suspended state,
-so there the answer is a new checkout.
-
 ² Paddle is the merchant of record: it is the legal seller and invoices the
 buyer itself, so the engine deliberately does **not** send a second receipt.
 
@@ -244,17 +226,7 @@ nothing to register, so there is no human step either; what the engine checks
 instead is that the stored URL is the one it expects, because a configuration
 pointing elsewhere would take money and report it to another engine.
 
-⁵ PayPal subscriptions are managed from inside the buyer's own PayPal account,
-which the engine cannot open for them; the adapter declares no portal and the
-route refuses.
-
-⁶ All three keep webhook registration in their dashboard with no API. PayPal has
-**one URL for the whole account**, so an ISV already pointing it elsewhere
-cannot simply add ours — they have to fan the events out themselves. Flutterwave
-has **two, live and test, configured separately**; filling in only one gives a
-rail that works in exactly one mode and says nothing about the other. pawaPay
-also needs signed callbacks switched on there, or every callback is refused. The
-response to storing a key carries `webhook_setup_url` with the exact page.
+⁶ pawaPay requires dashboard configuration and signed callbacks. The response to storing a key carries the exact webhook setup URL.
 
 ⁷ pawaPay is the mobile-money provider: it reaches wallets, not cards, and
 prices in the local currency across the markets it covers — which is the point
@@ -272,18 +244,11 @@ choice is between Stripe and Paddle, and it is the first thing to settle rather
 than the last. `GET /api/v1/payment-capabilities` answers it per provider, and
 is the answer to trust over this table.
 
-³ Flutterwave sends refund webhooks **only if their support has enabled them on
-your account** — they are off by default. Until you ask, a refund there is
-silent and the licence has to be revoked by hand. Nothing warns you.
-
 **Only a FULL reversal revokes.** A partial refund leaves the licence alone: a
 goodwill gesture is not the sale coming apart. Where the payload does not state
 enough to tell the two apart, nothing happens and the operator is told.
 
-🟡 = **written and tested against a mock, not yet against the live API.** Say
-so plainly rather than shipping a ✅ nobody has exercised. Flutterwave's hosted
-checkout and prepaid period have since been exercised with real money; the
-marks here are conservative until each row is re-checked one at a time.
+🟡 = **written and tested against a mock, not yet against the live API.**
 
 Two rows are worth reading carefully. **Cards only** on the provider most
 people assume reaches a wallet — it does not, for anything recurring. And a
@@ -304,7 +269,7 @@ that states none — the customer paying the new price and keeping the old plan.
 from two sources in that order:
 
 1. **The payload's own date**, where the provider states one — Paddle's
-   `current_billing_period.ends_at`, PayPal's `billing_info.next_billing_time`, Stripe's
+   `current_billing_period.ends_at`, Stripe's
    invoice line period. Exact, down to proration and trials.
 2. **The `billing_interval` pinned on the price mapping**, where it does not.
    One provider publishes no paid-through field on any payload; without this its
@@ -318,8 +283,7 @@ a month, which is worse than the year it replaces.
 **Automatic webhook endpoint registration** and the **billing portal** are
 Stripe and Paddle only. An in-place plan change is Stripe, Paddle and Mollie.
 Hosted checkout is on every provider, each in its own shape: Stripe and Paddle
-name a price they own, PayPal a billing plan it owns (or, for a period bought
-once, an amount as a decimal string), and Mollie, Flutterwave and pawaPay are
+name a price they own, and Mollie and pawaPay are
 told an amount and a currency. The parts that are the same for all of them live in
 `sawabona_core::services::payments::hosted`. Each of these is an opt-in method
 on `PaymentProviderTrait` that defaults to "not supported", so adding a

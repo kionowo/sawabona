@@ -6,8 +6,6 @@ members = [
     "sawabona-api",
     "sawabona-cli",
     "sawabona-payments/payment-stripe",
-    "sawabona-payments/payment-flutterwave",
-    "sawabona-payments/payment-paypal",
     "sawabona-payments/payment-mollie",
     "sawabona-payments/payment-pawapay",
     "sawabona-payments/payment-paddle",

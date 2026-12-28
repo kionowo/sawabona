@@ -8,17 +8,14 @@ use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::Utc;
 use sawabona_core::crypto::{encode_encrypted_secret, encrypt_at_rest, load_encryption_key};
 use sawabona_core::db::repositories::{
-    current_offers_for_product_via, current_price_for, get_flutterwave_config, get_mollie_config,
-    get_paddle_config, get_pawapay_config, get_paypal_config, get_product_by_provider_price_id,
-    get_stripe_config, insert_provider_price_mapping, list_unattributed_licenses,
-    reprice_prepaid_mapping, supersede_price_mapping_for, update_flutterwave_config,
-    update_mollie_config, update_paddle_config, update_pawapay_config, update_paypal_config,
+    current_offers_for_product_via, current_price_for, get_mollie_config, get_paddle_config,
+    get_pawapay_config, get_product_by_provider_price_id, get_stripe_config,
+    insert_provider_price_mapping, list_unattributed_licenses, reprice_prepaid_mapping,
+    supersede_price_mapping_for, update_mollie_config, update_paddle_config, update_pawapay_config,
     update_stripe_config, PlanRepository, ProductRepository,
 };
 use sawabona_core::error::Result;
-use sawabona_core::models::{
-    FlutterwaveConfig, MollieConfig, PaddleConfig, PawaPayConfig, PayPalConfig, StripeConfig,
-};
+use sawabona_core::models::{MollieConfig, PaddleConfig, PawaPayConfig, StripeConfig};
 use sawabona_core::services::{
     get_provider_registry, initialize_payments, PaymentProvider, PaymentProviderFactory,
 };
@@ -115,26 +112,7 @@ async fn get_provider_config(
                 updated_at: c.updated_at,
             })
         }),
-        PaymentProvider::Flutterwave => get_flutterwave_config(pool).await.map(|opt| {
-            opt.map(|c| GenericProviderConfig {
-                enabled: c.enabled,
-                webhook_secret: c.webhook_secret,
-                notification_url: None,
-                environment: None,
-                created_at: c.created_at,
-                updated_at: c.updated_at,
-            })
-        }),
-        PaymentProvider::PayPal => get_paypal_config(pool).await.map(|opt| {
-            opt.map(|c| GenericProviderConfig {
-                enabled: c.enabled,
-                webhook_secret: c.webhook_secret,
-                notification_url: None,
-                environment: None,
-                created_at: c.created_at,
-                updated_at: c.updated_at,
-            })
-        }),
+        PaymentProvider::Flutterwave | PaymentProvider::PayPal => Ok(None),
         PaymentProvider::Mollie => {
             get_mollie_config(pool).await.map(|opt| {
                 opt.map(|c| GenericProviderConfig {
@@ -539,115 +517,6 @@ pub async fn update_provider(
                 "updated_at": config.updated_at,
             })))
         }
-        "flutterwave" => {
-            let mut config = match get_flutterwave_config(state.db.as_ref()).await? {
-                Some(c) => c,
-                None => {
-                    let now = Utc::now();
-                    FlutterwaveConfig {
-                        id: Uuid::new_v4(),
-                        enabled: false,
-                        secret_key_encrypted: String::new(),
-                        webhook_secret: None,
-                        created_at: now,
-                        updated_at: now,
-                    }
-                }
-            };
-
-            if let Some(enabled) = req.enabled {
-                config.enabled = enabled;
-            }
-            if let Some(api_key) = &req.api_key {
-                let cipher = encrypt_at_rest(api_key.as_bytes(), None).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encryption failed: {}", e))
-                })?;
-                config.secret_key_encrypted = encode_encrypted_secret(&cipher).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encode failed: {}", e))
-                })?;
-            }
-            if let Some(webhook_secret) = &req.webhook_secret {
-                let cipher = encrypt_at_rest(webhook_secret.as_bytes(), None).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encryption failed: {}", e))
-                })?;
-                config.webhook_secret = Some(encode_encrypted_secret(&cipher).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encode failed: {}", e))
-                })?);
-            }
-            config.updated_at = Utc::now();
-
-            if config.enabled && config.secret_key_encrypted.is_empty() {
-                return Ok(refusal(
-                    StatusCode::BAD_REQUEST,
-                    None,
-                    "An API key is required to enable this provider",
-                ));
-            }
-
-            update_flutterwave_config(state.db.as_ref(), &config).await?;
-            info!("Updated Flutterwave provider configuration");
-
-            Ok(HttpResponse::Ok().json(json!({
-                "provider": "flutterwave",
-                "enabled": config.enabled,
-                "updated_at": config.updated_at,
-            })))
-        }
-        "paypal" => {
-            let mut config = match get_paypal_config(state.db.as_ref()).await? {
-                Some(c) => c,
-                None => {
-                    let now = Utc::now();
-                    PayPalConfig {
-                        id: Uuid::new_v4(),
-                        enabled: false,
-                        public_key: None,
-                        secret_key_encrypted: String::new(),
-                        webhook_secret: None,
-                        created_at: now,
-                        updated_at: now,
-                    }
-                }
-            };
-
-            if let Some(enabled) = req.enabled {
-                config.enabled = enabled;
-            }
-            if let Some(api_key) = &req.api_key {
-                let cipher = encrypt_at_rest(api_key.as_bytes(), None).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encryption failed: {}", e))
-                })?;
-                config.secret_key_encrypted = encode_encrypted_secret(&cipher).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encode failed: {}", e))
-                })?;
-            }
-            if let Some(webhook_secret) = &req.webhook_secret {
-                let cipher = encrypt_at_rest(webhook_secret.as_bytes(), None).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encryption failed: {}", e))
-                })?;
-                config.webhook_secret = Some(encode_encrypted_secret(&cipher).map_err(|e| {
-                    sawabona_core::error::Error::InternalError(format!("Encode failed: {}", e))
-                })?);
-            }
-            config.updated_at = Utc::now();
-
-            if config.enabled && config.secret_key_encrypted.is_empty() {
-                return Ok(refusal(
-                    StatusCode::BAD_REQUEST,
-                    None,
-                    "An API key is required to enable this provider",
-                ));
-            }
-
-            update_paypal_config(state.db.as_ref(), &config).await?;
-            info!("Updated PayPal provider configuration");
-
-            Ok(HttpResponse::Ok().json(json!({
-                "provider": "paypal",
-                "enabled": config.enabled,
-                "updated_at": config.updated_at,
-            })))
-        }
         "mollie" => {
             let mut config = match get_mollie_config(state.db.as_ref()).await? {
                 Some(c) => c,
@@ -829,34 +698,6 @@ pub async fn test_provider_health(
                 ));
             }
             factory.get_provider(PaymentProvider::Paddle).await?
-        }
-        "flutterwave" => {
-            let config = get_flutterwave_config(state.db.as_ref())
-                .await?
-                .ok_or_else(|| {
-                    sawabona_core::error::Error::NotFound("Provider not configured".to_string())
-                })?;
-            if !config.enabled {
-                return Ok(refusal(
-                    StatusCode::BAD_REQUEST,
-                    None,
-                    "Provider is disabled",
-                ));
-            }
-            factory.get_provider(PaymentProvider::Flutterwave).await?
-        }
-        "paypal" => {
-            let config = get_paypal_config(state.db.as_ref()).await?.ok_or_else(|| {
-                sawabona_core::error::Error::NotFound("Provider not configured".to_string())
-            })?;
-            if !config.enabled {
-                return Ok(refusal(
-                    StatusCode::BAD_REQUEST,
-                    None,
-                    "Provider is disabled",
-                ));
-            }
-            factory.get_provider(PaymentProvider::PayPal).await?
         }
         "mollie" => {
             let config = get_mollie_config(state.db.as_ref()).await?.ok_or_else(|| {

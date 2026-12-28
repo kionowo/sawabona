@@ -1,6 +1,6 @@
 # Sawabona API Reference
 
-> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+> Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 **Engine version:** 0.1.0 (pre-1.0: the API may still change)
 **Base URL:** `http://localhost:8000` (development) or your production domain
@@ -1120,15 +1120,11 @@ provider's webhook **signature**, verified per provider before processing (see
 each `payment-*` crate). Every shipped provider has a documented, reproducible
 signature scheme: Stripe (HMAC over `{t}.{payload}` + replay tolerance),
 Paddle (HMAC over `{ts}:{payload}` + replay tolerance),
-Flutterwave (`verif-hash` shared-secret compare), pawaPay (HTTP message
-signature checked against pawaPay's public key). PayPal is verified by PayPal
-itself: the transmission headers and the webhook id are sent back to its
-verification endpoint. Mollie is the exception and deliberately so: it sends no
+pawaPay (HTTP message signature checked against its public key). Mollie is the exception and deliberately so: it sends no
 signature, and the payment is read back over an authenticated call instead —
 see [Payments](../payments.md).
 
-Supported providers: `stripe`, `flutterwave`, `paypal`, `paddle`, `mollie`,
-`pawapay` — each only when the engine was built with it and
+Supported providers: `stripe`, `paddle`, `mollie`, `pawapay` — each only when the engine was built with it and
 `SAWABONA_PAYMENT_PROVIDERS` names it.
 
 ### `X-Act-As-Tenant` — a caller restricting itself
@@ -1442,7 +1438,7 @@ provider. Call it from your server with your key; a browser never holds one.
   renewing, still paid for) or `canceled`.
 - `can_reactivate`, `amount_due`, `currency`: `can_reactivate` is always
   present. On a `suspended` subscription whose provider can bring it back
-  (`reactivates_suspended`; PayPal today), it is `true` and `amount_due` (minor
+  (`reactivates_suspended`; none of the four current providers), it is `true` and `amount_due` (minor
   units) with `currency` states the outstanding balance reactivating will
   charge **now**. `amount_due` and `currency` are absent when nothing is owed. `can_reactivate` is `false` whenever the balance
   could not be read: nothing is offered whose price nobody can state.
@@ -1483,29 +1479,7 @@ day the old one would have charged, and the licence is re-linked to it.
 | 502 | `provider_refused`, `provider_unreadable` (read) |
 | 503 | `provider_*` |
 
-**`POST /api/v1/subscription/reactivate`** —
-`{ "tenant": "acme", "provider": "paypal", "amount_due": 2500, "currency": "EUR" }`
-
-Brings back a subscription the provider **suspended** after failed payments,
-at its owner's request. `amount_due` is the figure the customer was shown and
-confirmed — the `amount_due` of the read, or `0` when it stated none — and it
-is required: the engine charges that amount or nothing.
-
-```json
-{ "status": "reactivating", "amount_due": 2500, "currency": "EUR" }
-```
-
-`reactivating` means the provider was asked and accepted — **not** that access
-is back. On PayPal the outstanding balance is collected first
-(`capture_type: OUTSTANDING_BALANCE`) and the subscription activated only once
-that collection is not declined; with nothing owed it is activated without a
-charge. The route writes nothing to the licence. The licence returns when the
-provider confirms the payment (`PAYMENT.SALE.COMPLETED`): the billing
-suspension is lifted, the licence extended as a renewal extends it, and
-`license.renewed` is announced with `reactivated: true`. PayPal's
-`BILLING.SUBSCRIPTION.ACTIVATED` alone restores nothing — no money has moved.
-Only a licence suspended by its subscription's ending is lifted; a revoked one
-never is.
+**`POST /api/v1/subscription/reactivate`** — this compatibility endpoint remains, but none of the four supported providers implements suspended-subscription reactivation. For a stopped subscription, start a new checkout. The retired direct PayPal provider is refused. No job restarts or charges a subscription without customer action.
 
 | status | `reason` |
 |---|---|
@@ -1530,8 +1504,7 @@ The rule every billing route above keeps, and this one exists to keep:
 - **The licence returns on a confirmed payment only** — the provider's own
   notification that the money moved, never the request, never an activation.
 - **Provider dunning is not this.** The automatic retries a provider makes
-  while a subscription is still active (PayPal: every 5 days, at most twice a
-  cycle) are part of what the customer agreed to when they subscribed, and the
+  while a subscription is still active are part of what the customer agreed to when they subscribed, and the
   engine leaves them alone. A subscription that is **suspended** or **stopped**
   is past them: it is never restarted, and never charged, on anyone's
   initiative but its owner's.

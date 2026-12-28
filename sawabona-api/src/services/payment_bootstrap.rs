@@ -1,7 +1,7 @@
 //! Provider-agnostic payment bootstrap.
 //!
 //! Reads `SAWABONA_PAYMENT_PROVIDERS` (comma-separated, lowercase, e.g.
-//! `stripe`, `stripe,paypal`) and registers the corresponding factories.
+//! `stripe`, `stripe,paddle`) and registers the corresponding factories.
 //! A provider name in the env var that is not compiled in (its cargo
 //! feature is disabled) is rejected at startup with a clear error — we do
 //! not silently ignore it.
@@ -16,14 +16,7 @@ use tracing::info;
 
 /// Names supported when compiled in. Used both for parsing the env var and
 /// for the error message listing the available choices.
-const ALL_PROVIDER_NAMES: &[&str] = &[
-    "stripe",
-    "flutterwave",
-    "paypal",
-    "paddle",
-    "mollie",
-    "pawapay",
-];
+const ALL_PROVIDER_NAMES: &[&str] = &["stripe", "paddle", "mollie", "pawapay"];
 
 /// Register every payment provider listed in `SAWABONA_PAYMENT_PROVIDERS`.
 /// Returns the list of names actually registered, in order.
@@ -39,7 +32,7 @@ pub fn register_configured_providers() -> Result<Vec<&'static str>, String> {
     if requested.is_empty() {
         return Err(
             "SAWABONA_PAYMENT_PROVIDERS resolved to an empty list. Set it to a \
-             comma-separated provider list (e.g. \"stripe\" or \"stripe,paypal\") \
+             comma-separated provider list (e.g. \"stripe\" or \"stripe,paddle\") \
              or unset it to fall back to the default \"stripe\"."
                 .to_string(),
         );
@@ -52,8 +45,6 @@ pub fn register_configured_providers() -> Result<Vec<&'static str>, String> {
     for name in &requested {
         let canonical = match name.as_str() {
             "stripe" => register_stripe(registry),
-            "flutterwave" => register_flutterwave(registry),
-            "paypal" => register_paypal(registry),
             "paddle" => register_paddle(registry),
             "mollie" => register_mollie(registry),
             "pawapay" => register_pawapay(registry),
@@ -136,36 +127,6 @@ fn register_pawapay(
         Some("pawapay")
     }
     #[cfg(not(feature = "pawapay"))]
-    {
-        None
-    }
-}
-
-fn register_flutterwave(
-    _registry: &mut sawabona_core::services::payments::registry::ProviderRegistry,
-) -> Option<&'static str> {
-    #[cfg(feature = "flutterwave")]
-    {
-        _registry.register(Arc::new(
-            sawabona_payment_flutterwave::FlutterwaveProviderFactory,
-        ));
-        Some("flutterwave")
-    }
-    #[cfg(not(feature = "flutterwave"))]
-    {
-        None
-    }
-}
-
-fn register_paypal(
-    _registry: &mut sawabona_core::services::payments::registry::ProviderRegistry,
-) -> Option<&'static str> {
-    #[cfg(feature = "paypal")]
-    {
-        _registry.register(Arc::new(sawabona_payment_paypal::PayPalProviderFactory));
-        Some("paypal")
-    }
-    #[cfg(not(feature = "paypal"))]
     {
         None
     }

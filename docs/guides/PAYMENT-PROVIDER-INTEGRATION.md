@@ -5,7 +5,7 @@ a payment issues a licence and a cancelled or reversed one stops it.
 
 ## Choosing a Payment Provider
 
-Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration. Each provider is a separate crate compiled in on demand:
+Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate. Each provider is a separate crate compiled in on demand:
 
 | Provider | Feature / slug | Sells | Notes |
 |---|---|---|---|
@@ -21,7 +21,7 @@ the running engine answers it too: `GET /api/v1/payment-capabilities`.
 ## Step 1: Build the engine with the provider
 
 Providers are opt-in cargo features of `sawabona-api`. The default build has
-Stripe only; the current Docker image still includes the two legacy adapters for compatibility.
+Stripe only; the Docker image includes all four providers.
 
 ```bash
 cargo build --release -p sawabona-api --features paddle          # Stripe + Paddle

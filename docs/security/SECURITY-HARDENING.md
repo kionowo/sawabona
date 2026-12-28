@@ -208,7 +208,6 @@ environment:
 # .env (development only, never commit)
 SAWABONA_STRIPE_SECRET_KEY=sk_test_abc123xyz789
 SAWABONA_STRIPE_WEBHOOK_SECRET=whsec_...
-SAWABONA_FLUTTERWAVE_SECRET_KEY=your-flutterwave-key
 
 # Production: have your secret manager provide them as variables, or as files
 # named by SAWABONA_<NAME>_FILE

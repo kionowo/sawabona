@@ -1,6 +1,6 @@
 # Sawabona CLI Reference
 
-> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+> Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 The `sawabona` command manages a Sawabona engine's database, catalogue and
 licences directly, without going through the REST API. It reads the same
@@ -445,7 +445,7 @@ sawabona init provider --provider <slug> [--output <dir>]
 Copies `templates/sawabona-starter-<slug>/` into `--output` (default: the
 current directory). Run it from the root of a checkout of this repository: the
 templates are read from `templates/` there. Templates exist for `stripe`,
-`paddle`, `mollie`, `paypal` and `flutterwave`.
+`paddle` and `mollie`.
 
 ### `interactive run`
 

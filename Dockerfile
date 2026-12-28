@@ -39,8 +39,6 @@ COPY sawabona-core/Cargo.toml sawabona-core/Cargo.toml
 COPY sawabona-api/Cargo.toml sawabona-api/Cargo.toml
 COPY sawabona-cli/Cargo.toml sawabona-cli/Cargo.toml
 COPY sawabona-payments/payment-stripe/Cargo.toml sawabona-payments/payment-stripe/Cargo.toml
-COPY sawabona-payments/payment-flutterwave/Cargo.toml sawabona-payments/payment-flutterwave/Cargo.toml
-COPY sawabona-payments/payment-paypal/Cargo.toml sawabona-payments/payment-paypal/Cargo.toml
 COPY sawabona-payments/payment-mollie/Cargo.toml sawabona-payments/payment-mollie/Cargo.toml
 COPY sawabona-payments/payment-pawapay/Cargo.toml sawabona-payments/payment-pawapay/Cargo.toml
 COPY sawabona-payments/payment-paddle/Cargo.toml sawabona-payments/payment-paddle/Cargo.toml
@@ -87,8 +85,8 @@ RUN touch sawabona-core/src/lib.rs sawabona-api/src/lib.rs sawabona-api/src/main
 # registered" at a checkout — the credentials are stored, the admin API shows
 # it enabled, and the binary has no idea it exists.
 #
-# **All six, and the choice is made at runtime.** Stripe, Paddle, PayPal,
-# Mollie, Flutterwave and pawaPay are all compiled in. Which providers a
+# **All four, and the choice is made at runtime.** Stripe, Paddle,
+# Mollie and pawaPay are all compiled in. Which providers a
 # deployment OFFERS is commercial policy and belongs in
 # `SAWABONA_PAYMENT_PROVIDERS`, where it can change without a rebuild. A build
 # flag is the wrong place to decide who a deployment can sell to.

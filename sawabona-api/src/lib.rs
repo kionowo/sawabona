@@ -31,30 +31,13 @@ use tracing::{info, warn};
 /// being reported.
 async fn warn_about_configured_but_unregistered(db: &sqlx::PgPool, registered: &[&'static str]) {
     use sawabona_core::db::repositories::{
-        get_flutterwave_config, get_mollie_config, get_paddle_config, get_pawapay_config,
-        get_paypal_config, get_stripe_config,
+        get_mollie_config, get_paddle_config, get_pawapay_config, get_stripe_config,
     };
 
     let configured = [
         (
             "stripe",
             get_stripe_config(db)
-                .await
-                .ok()
-                .flatten()
-                .map(|c| c.enabled),
-        ),
-        (
-            "flutterwave",
-            get_flutterwave_config(db)
-                .await
-                .ok()
-                .flatten()
-                .map(|c| c.enabled),
-        ),
-        (
-            "paypal",
-            get_paypal_config(db)
                 .await
                 .ok()
                 .flatten()
@@ -401,7 +384,7 @@ pub async fn init(config: Config) -> Result<AppState> {
         register_configured_providers().map_err(sawabona_core::error::Error::ConfigError)?;
 
     // Seed DB config from env vars for every registered provider (symmetric
-    // across all five — not Stripe-only). Each seed no-ops when its provider's
+    // across all four — not Stripe-only). Each seed no-ops when its provider's
     // secret env var is unset or its config row already exists.
     seed_registered_provider_configs(&db, &registered_providers).await;
 
@@ -439,7 +422,7 @@ pub async fn init(config: Config) -> Result<AppState> {
 }
 
 /// Seed each registered provider's DB config from its environment variables.
-/// Symmetric across all five providers: a registered provider whose secret env
+/// Symmetric across all four providers: a registered provider whose secret env
 /// var is set (and whose config row does not yet exist) is initialized; every
 /// seed is best-effort and logged on failure so startup is never blocked.
 async fn seed_registered_provider_configs(
@@ -447,16 +430,14 @@ async fn seed_registered_provider_configs(
     registered: &[&'static str],
 ) {
     use sawabona_core::db::repositories::{
-        seed_flutterwave_config_from_env, seed_mollie_config_from_env, seed_paddle_config_from_env,
-        seed_pawapay_config_from_env, seed_paypal_config_from_env, seed_stripe_config_from_env,
+        seed_mollie_config_from_env, seed_paddle_config_from_env, seed_pawapay_config_from_env,
+        seed_stripe_config_from_env,
     };
 
     for provider in registered {
         let result = match *provider {
             "stripe" => seed_stripe_config_from_env(db).await,
             "paddle" => seed_paddle_config_from_env(db).await,
-            "flutterwave" => seed_flutterwave_config_from_env(db).await,
-            "paypal" => seed_paypal_config_from_env(db).await,
             "mollie" => seed_mollie_config_from_env(db).await,
             "pawapay" => seed_pawapay_config_from_env(db).await,
             other => {

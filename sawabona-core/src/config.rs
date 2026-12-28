@@ -2429,7 +2429,7 @@ mod documented_environment_names {
             ("SAWABONA_JWT__SECRET", Some(REAL_SECRET)),
             ("SAWABONA_SECURITY__EDGE_SECRET", Some(REAL_SECRET)),
             ("SAWABONA_DATABASE__AUTO_MIGRATE", Some("false")),
-            ("SAWABONA_PAYMENT_PROVIDERS", Some("stripe,paypal")),
+            ("SAWABONA_PAYMENT_PROVIDERS", Some("stripe,paddle")),
             // The dead names, explicitly absent.
             ("SAWABONA_ENVIRONMENT", None),
             ("SAWABONA_SERVER_ENVIRONMENT", None),

@@ -43,8 +43,7 @@ file named by the matching `_FILE` variable) — see
 - the Ed25519 signing seeds: the catalogue key and any key a vendor registers;
 - the JWT secret that signs licence tokens;
 - the API keys, the edge secret and the TOTP secret;
-- the payment-provider credentials (Stripe, Paddle, PayPal, Mollie,
-  Flutterwave, pawaPay).
+- the payment-provider credentials (Stripe, Paddle, Mollie, pawaPay).
 
 And the data: your customers, their licences and payments, and the database
 credentials.

@@ -28,10 +28,9 @@ pub use resolver::{HybridPaymentsConfig, HybridPaymentsResolver};
 #[serde(rename_all = "lowercase")]
 pub enum PaymentProvider {
     Stripe,
+    /// Retired; retained as a historical data identity, never a request provider.
     Flutterwave,
-    /// PayPal: a hosted approval flow, and a buyer who is already signed in
-    /// somewhere they trust. Replaces PayPal, whose African coverage
-    /// Flutterwave and pawaPay already carry between them.
+    /// Retired; retained as a historical data identity, never a request provider.
     PayPal,
     Paddle,
     Mollie,
@@ -56,8 +55,6 @@ impl PaymentProvider {
     /// allow-list — being named here only means the engine can spell it.
     pub const ALL: &'static [PaymentProvider] = &[
         PaymentProvider::Stripe,
-        PaymentProvider::Flutterwave,
-        PaymentProvider::PayPal,
         PaymentProvider::Paddle,
         PaymentProvider::Mollie,
         PaymentProvider::PawaPay,
@@ -159,8 +156,7 @@ impl std::str::FromStr for PaymentProvider {
     fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
             "stripe" => Ok(PaymentProvider::Stripe),
-            "flutterwave" => Ok(PaymentProvider::Flutterwave),
-            "paypal" => Ok(PaymentProvider::PayPal),
+            "flutterwave" | "paypal" => Err(format!("Retired payment provider: {}", s)),
             "paddle" => Ok(PaymentProvider::Paddle),
             "mollie" => Ok(PaymentProvider::Mollie),
             "pawapay" => Ok(PaymentProvider::PawaPay),

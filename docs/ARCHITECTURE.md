@@ -15,7 +15,7 @@ BUSL-1.1; the proof kernel is Apache-2.0 so that every client can embed it.
 | `sawabona-core` | The engine's library: domain model, licence keys, PostgreSQL repositories, the payment-provider abstraction, webhooks and the challenge engine. | BUSL-1.1 |
 | `sawabona-api` | The REST server (Actix Web), binary `sawabona-api`. | BUSL-1.1 |
 | `sawabona-cli` | The command-line tool, binary `sawabona` ([CLI Reference](reference/CLI-REFERENCE.md)). | BUSL-1.1 |
-| `sawabona-payments/payment-*` | One crate per payment provider: Stripe, Paddle, Mollie, pawaPay; legacy adapters: PayPal, Flutterwave. | BUSL-1.1 |
+| `sawabona-payments/payment-*` | One crate per payment provider: Stripe, Paddle, Mollie, pawaPay. | BUSL-1.1 |
 
 Build everything with `cargo build --workspace`.
 
@@ -68,7 +68,7 @@ are registered.
 
 A provider is shipped only when an incoming webhook can be authenticated with a
 documented scheme: a signature or shared secret checked locally (Stripe,
-Paddle, pawaPay, Flutterwave), a verification call to the provider (PayPal), or, for Mollie, which
+Paddle, pawaPay), or, for Mollie, which
 signs nothing, by reading the payment back over an authenticated call. See
 [Payments](payments.md).
 

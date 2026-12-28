@@ -712,28 +712,18 @@ async fn test_webhook_invalid_signature_401() {
 
 #[tokio::test]
 #[serial]
-async fn test_webhook_unconfigured_provider_5xx() {
-    // Flutterwave provider config is not seeded in this test DB, so
-    // `factory.get_provider(Flutterwave)` returns Err and the handler
-    // responds with 500 "Provider not configured". This branch
-    // (lines 60-64 of handlers/webhooks.rs) is otherwise unreachable
-    // from any happy-path test. Body shape is irrelevant — provider
-    // init fails before the body is even read.
+async fn test_retired_provider_webhook_refuses_before_processing() {
     let client = require_server().await;
-    let resp = client
-        .post(format!("{BASE}/api/v1/webhooks/flutterwave"))
-        .body(&b"{}"[..])
-        .send()
-        .await
-        .unwrap();
-    let st = resp.status().as_u16();
-    assert!(
-        st == 500 || (400..500).contains(&st),
-        "Unconfigured provider must 5xx or 4xx, got {}",
-        st
-    );
-    let body = resp.text().await.unwrap_or_default();
-    assert!(!body.is_empty(), "Handler must respond with a body");
+    for provider in ["paypal", "flutterwave"] {
+        let resp = client
+            .post(format!("{BASE}/api/v1/webhooks/{provider}"))
+            .body(&b"{}"[..])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status().as_u16(), 400, "{provider}");
+        assert!(!resp.text().await.unwrap_or_default().is_empty());
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────

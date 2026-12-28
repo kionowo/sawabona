@@ -102,12 +102,12 @@ fn a_provider_left_out_of_the_build_is_refused_by_name() {
 }
 
 /// The production image is built `--features all-providers`, and this is the
-/// value the engine runs with. All six register, in the order written.
+/// value the engine runs with. All four register, in the order written.
 #[cfg(feature = "all-providers")]
 #[test]
 #[serial]
 fn the_production_list_registers_every_provider_in_order() {
-    let value = "stripe,flutterwave,paypal,paddle,mollie,pawapay";
+    let value = "stripe,paddle,mollie,pawapay";
     let registered = with_var(Some(value), register_configured_providers)
         .expect("the production provider list was refused");
     assert_eq!(
@@ -117,14 +117,20 @@ fn the_production_list_registers_every_provider_in_order() {
     );
 }
 
-/// `paypal` in particular: its factory was never exported from its crate, so
-/// `--features all-providers` did not compile at all until 2026-09-18, and the
-/// first build of the production feature set happened inside a deploy.
-#[cfg(feature = "paypal")]
+/// Retired providers must fail startup even in the all-providers build.
 #[test]
 #[serial]
-fn paypal_registers() {
-    let registered =
-        with_var(Some("paypal"), register_configured_providers).expect("paypal was refused");
-    assert_eq!(registered, vec!["paypal"]);
+fn retired_providers_are_rejected() {
+    for name in ["paypal", "flutterwave"] {
+        let err = with_var(Some(name), register_configured_providers)
+            .expect_err("retired provider registered");
+        assert!(err.contains(name));
+        assert!(name
+            .parse::<sawabona_core::services::payments::PaymentProvider>()
+            .is_err());
+    }
+    assert_eq!(
+        sawabona_core::services::payments::PaymentProvider::ALL.len(),
+        4
+    );
 }

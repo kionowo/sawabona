@@ -1,6 +1,6 @@
 # License Validation Service Guide
 
-> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+> Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 ## Overview
 
@@ -231,8 +231,7 @@ the wire.
 | POST | `/api/v1/webhooks/{provider}` | Signature-verified / public | Handle inbound provider webhook |
 | POST | `/api/v1/webhooks/{provider}/t/{tenant}` | Signature-verified / public | The same, for a vendor collecting on their own account |
 
-Supported providers: `stripe`, `flutterwave`, `paypal`, `paddle`, `mollie`,
-`pawapay` — each compiled in and listed in `SAWABONA_PAYMENT_PROVIDERS`
+Supported providers: `stripe`, `paddle`, `mollie`, `pawapay` — each compiled in and listed in `SAWABONA_PAYMENT_PROVIDERS`
 
 ### Payment Administration
 

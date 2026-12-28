@@ -81,8 +81,6 @@ Each provider is a separate crate in the `sawabona-payments/` directory, compile
 into `sawabona-api` when its cargo feature is on:
 
 - `sawabona-payment-stripe` - Stripe payment provider
-- `sawabona-payment-flutterwave` - Flutterwave payment provider
-- `sawabona-payment-paypal` - PayPal payment provider
 - `sawabona-payment-paddle` - Paddle (Paddle Billing) payment provider
 - `sawabona-payment-mollie` - Mollie payment provider
 - `sawabona-payment-pawapay` - pawaPay payment provider

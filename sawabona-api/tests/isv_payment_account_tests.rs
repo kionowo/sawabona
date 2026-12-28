@@ -543,22 +543,15 @@ async fn an_isv_can_see_which_providers_they_have_set_up() {
 
     let listed = list_tenant_provider_configs(&pool, &isv).await.unwrap();
     let names: Vec<&str> = listed.iter().map(|p| p.provider.as_str()).collect();
-    assert!(names.contains(&"stripe"), "{names:?}");
-    assert!(names.contains(&"flutterwave"), "{names:?}");
     assert_eq!(
-        listed.len(),
-        2,
-        "only what this tenant configured: {names:?}"
+        names,
+        vec!["stripe"],
+        "retired configuration must not be selectable"
     );
 
     let stripe = listed.iter().find(|p| p.provider == "stripe").unwrap();
     assert!(stripe.enabled);
     assert!(stripe.has_webhook_secret, "a signing secret was stored");
-    let flutterwave = listed.iter().find(|p| p.provider == "flutterwave").unwrap();
-    assert!(
-        !flutterwave.has_webhook_secret,
-        "none was stored, and saying so is the point"
-    );
 
     // No secret leaves this function, in any shape. The summary is what a
     // caller allowed to ask "what is configured" may see, and a key is not.

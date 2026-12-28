@@ -1,6 +1,6 @@
 # Environment Variables
 
-> Four providers are offered for new integrations: Stripe, Paddle, Mollie and pawaPay. PayPal and Flutterwave are being withdrawn from the offer; their existing adapters are still present in this engine version. Technical references below describe that code, not a recommendation to start a new integration.
+> Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 Every setting the Sawabona engine reads, where it reads it from, and its
 default. A test (`sawabona-core/tests/env_vars_are_published.rs`) fails the
@@ -214,14 +214,12 @@ which are ordinary settings.
 
 | Variable | Description |
 |---|---|
-| `SAWABONA_PAYMENT_PROVIDERS` | Providers to register, comma-separated, from `stripe, flutterwave, paypal, paddle, mollie, pawapay`. Default `stripe`. A name not on that list, or one the binary was not built with, stops the server. **Not** `SAWABONA_ENABLED_PAYMENT_PROVIDERS`, which nothing reads. |
+| `SAWABONA_PAYMENT_PROVIDERS` | Providers to register, comma-separated, from `stripe, paddle, mollie, pawapay`. Default `stripe`. A name not on that list, or one the binary was not built with, stops the server. **Not** `SAWABONA_ENABLED_PAYMENT_PROVIDERS`, which nothing reads. |
 | `SAWABONA_STRIPE_SECRET_KEY`, `SAWABONA_STRIPE_WEBHOOK_SECRET` | Stripe. |
-| `SAWABONA_FLUTTERWAVE_SECRET_KEY`, `SAWABONA_FLUTTERWAVE_WEBHOOK_SECRET` | Flutterwave. |
-| `SAWABONA_PAYPAL_SECRET_KEY`, `SAWABONA_PAYPAL_PUBLIC_KEY`, `SAWABONA_PAYPAL_WEBHOOK_SECRET` | PayPal. The secret key is `client_id:client_secret`, the pair in one value; the webhook secret is the webhook's id, which PayPal verifies each delivery against. The public key is stored but not read by the provider. Sandbox credentials need `SAWABONA_PAYMENT__PAYPAL__BASE_URL=https://api-m.sandbox.paypal.com`. |
 | `SAWABONA_PADDLE_API_KEY`, `SAWABONA_PADDLE_WEBHOOK_SECRET` | Paddle Billing. |
 | `SAWABONA_MOLLIE_API_KEY`, `SAWABONA_MOLLIE_NOTIFICATION_URL` | Mollie. Mollie signs nothing and is told where to call back on each payment, so without the URL a payment succeeds and no licence is issued; checkout refuses until it is set. |
 | `SAWABONA_PAWAPAY_API_TOKEN`, `SAWABONA_PAYMENT__PAWAPAY__DEFAULT_COUNTRY` | pawaPay, and the country used when a checkout names none. |
-| `SAWABONA_PAYMENT__STRIPE__BASE_URL`, `SAWABONA_PAYMENT__FLUTTERWAVE__BASE_URL`, `SAWABONA_PAYMENT__PAYPAL__BASE_URL`, `SAWABONA_PAYMENT__PAWAPAY__BASE_URL`, `SAWABONA_PAYMENT__MOLLIE__BASE_URL`, `SAWABONA_PAYMENT__PADDLE__BASE_URL` | Another API base URL for that provider — a sandbox (`https://api-m.sandbox.paypal.com`, `https://sandbox-api.paddle.com`), a mock, a regional endpoint. Unset, the provider's production URL. |
+| `SAWABONA_PAYMENT__STRIPE__BASE_URL`, `SAWABONA_PAYMENT__PAWAPAY__BASE_URL`, `SAWABONA_PAYMENT__MOLLIE__BASE_URL`, `SAWABONA_PAYMENT__PADDLE__BASE_URL` | Another API base URL for that provider — a sandbox (`https://sandbox-api.paddle.com`), a mock, a regional endpoint. Unset, the provider's production URL. |
 | `SAWABONA_PAYMENT_HTTP__CONNECT_TIMEOUT_SECS` | Seconds to reach a provider. Default `5`. |
 | `SAWABONA_PAYMENT_HTTP__REQUEST_TIMEOUT_SECS` | Seconds for a whole call to a provider. Default `20`. |
 | `SAWABONA_PUBLIC_URL` | This engine's public address, used to build the webhook URL a vendor pastes into their provider. Required outside development: the server refuses to start without it. Development uses `http://localhost:<port>`. |
