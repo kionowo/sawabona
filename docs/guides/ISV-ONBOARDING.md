@@ -167,7 +167,7 @@ owner's account again. That is an offboarding step, not a cleanup.
 
 ## What works with which payment provider
 
-Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
+Sawabona supports four. The direct payment providers are Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
 **Licensing works with the four offered providers.** Issue, validate, revoke, count devices, cut off on cancellation — Stripe, Paddle, Mollie and pawaPay implement the webhook verification this needs. One of them — pawaPay —
 sells a period paid once up front and nothing recurring, so the rows about
