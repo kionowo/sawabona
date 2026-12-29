@@ -8,7 +8,7 @@ repository.workspace = true
 homepage.workspace = true
 # Not on crates.io: this is the server, shipped as the `sawabona-api` binary, the release
 # archives and the container image. Publishing it would also mean publishing
-# the six payment adapters, which nothing else depends on.
+# the four payment adapters, which nothing else depends on.
 publish = false
 
 [dependencies]
@@ -43,15 +43,15 @@ jsonschema = { workspace = true }
 sha2 = { workspace = true }
 hex = { workspace = true }
 rand = { workspace = true }
-sawabona-core = { path = "../sawabona-core", version = "0.1.0", features = ["actix-web"] }
+sawabona-core = { path = "../sawabona-core", version = "0.2.0", features = ["actix-web"] }
 
 # Payment providers — each opt-in via cargo feature. Default build wires Stripe
-# only; switch in any combination via `--features paypal,paddle,…` or pull
+# only; switch in any combination via `--features stripe,paddle,…` or pull
 # everything with `--features all-providers`.
-sawabona-payment-stripe       = { path = "../sawabona-payments/payment-stripe", version = "0.1.0",       optional = true }
-sawabona-payment-paddle       = { path = "../sawabona-payments/payment-paddle", version = "0.1.0",       optional = true }
-sawabona-payment-mollie       = { path = "../sawabona-payments/payment-mollie", version = "0.1.0",       optional = true }
-sawabona-payment-pawapay      = { path = "../sawabona-payments/payment-pawapay", version = "0.1.0",      optional = true }
+sawabona-payment-stripe       = { path = "../sawabona-payments/payment-stripe", version = "0.2.0",       optional = true }
+sawabona-payment-paddle       = { path = "../sawabona-payments/payment-paddle", version = "0.2.0",       optional = true }
+sawabona-payment-mollie       = { path = "../sawabona-payments/payment-mollie", version = "0.2.0",       optional = true }
+sawabona-payment-pawapay      = { path = "../sawabona-payments/payment-pawapay", version = "0.2.0",      optional = true }
 
 [dev-dependencies]
 tokio-test = { workspace = true }
@@ -95,3 +95,5 @@ harness = false
 # cargo-dist skips an unpublished package unless told to build it.
 [package.metadata.dist]
 dist = true
+# Release binaries include all four supported providers. Source builds keep opt-in features.
+features = ["sawabona-api/all-providers"]

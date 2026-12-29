@@ -2,7 +2,7 @@
 
 > Sawabona supports four direct payment providers: Stripe, Paddle, Mollie and pawaPay. The former direct PayPal and Flutterwave adapters have been removed. Historical database records and schema migrations are retained; they are not active integrations. PayPal as a payment method through an eligible retained provider is separate.
 
-**Engine version:** 0.1.0 (pre-1.0: the API may still change)
+**Engine version:** 0.2.0 (pre-1.0: the API may still change)
 **Base URL:** `http://localhost:8000` (development) or your production domain
 
 ## Table of Contents

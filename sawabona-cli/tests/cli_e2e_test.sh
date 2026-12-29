@@ -63,7 +63,7 @@ echo ""
 
 # 1. Version (no DB needed)
 echo "── version ──"
-assert_output_contains "version shows version number" "0.1.0" "$CLI" version
+assert_output_contains "version shows version number" "0.2.0" "$CLI" version
 
 # 2. DB init (runs migrations)
 echo "── db init ──"

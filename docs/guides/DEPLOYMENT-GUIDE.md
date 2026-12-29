@@ -44,7 +44,7 @@ the commands. What it enforces:
 
 Payment providers are configured afterwards through the admin API
 (`PUT /api/v1/admin/payments/providers/{provider}`). The image is built with all
-six, but only those listed in `SAWABONA_PAYMENT_PROVIDERS` are registered
+four, but only those listed in `SAWABONA_PAYMENT_PROVIDERS` are registered
 (default `stripe`): add it to the `sawabona-api` environment to use another.
 
 ### 2. Bare Metal Deployment

@@ -4833,7 +4833,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "actix-cors",
  "actix-http",
@@ -4883,7 +4883,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "actix-web",
  "anyhow",
@@ -4911,7 +4911,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "actix-rt",
  "actix-web",
@@ -4971,7 +4971,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-payment-mollie"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -4988,7 +4988,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-payment-paddle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5007,7 +5007,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-payment-pawapay"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -5027,7 +5027,7 @@ dependencies = [
 
 [[package]]
 name = "sawabona-payment-stripe"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "chrono",

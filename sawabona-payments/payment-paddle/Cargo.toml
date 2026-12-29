@@ -1,6 +1,6 @@
 [package]
 name = "sawabona-payment-paddle"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 # BUSL-1.1, inherited from [workspace.package]. Without this line the crate
 # publishes with an empty licence field, whatever the LICENSE file says.

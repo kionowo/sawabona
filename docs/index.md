@@ -4,7 +4,8 @@ Everything here is for someone **using** Sawabona: issuing licences, selling
 against them, running the engine on their own infrastructure, or auditing a
 proof it produced.
 
-Nothing here depends on anything unpublished.
+This documentation covers Sawabona Engine 0.2.0. The nine client SDKs remain
+at 0.1.0 and are published separately.
 
 ## Start here
 

@@ -3,7 +3,27 @@
 What changes for someone who runs this engine, newest first. Internal
 refactors that change nothing an operator sees are left to the git log.
 
-## Unreleased
+## [0.2.0] - 2026-12-29
+
+### Breaking: four direct payment providers
+
+The direct PayPal and Flutterwave adapters have been removed. Stripe, Paddle,
+Mollie and pawaPay remain. PayPal as a payment method offered by an eligible
+retained provider is not a direct PayPal integration.
+
+- Remove retired slugs from `SAWABONA_PAYMENT_PROVIDERS`, build features and
+  deployment configuration. Reconfigure any integration that called a retired
+  adapter before upgrading.
+- Historical database records and their migrations remain intact. The retired
+  payment callbacks no longer dispatch to a provider.
+- The nine independently published client SDKs stay at 0.1.0; the proof kernel
+  and FFI are unchanged.
+
+### Documentation
+
+Getting Started now walks through issuing and validating a local development
+licence without payments, using the published Python SDK. The documentation
+build publishes an explicit allowlist of public files.
 
 ### Breaking: the API description is closed by default
 
@@ -42,8 +62,7 @@ key above. See `docs/reference/API-REFERENCE.md#openapi-contract` and
 Every connection the engine opens is now rustls on aws-lc-rs, with the
 post-quantum key exchange X25519MLKEM768 offered first:
 
-- **Payment providers** (Paddle, Stripe, PayPal, Mollie, pawaPay,
-  Flutterwave): **TLS 1.3 only.** All of them answer in 1.3. A provider host,
+- **Payment providers** (Paddle, Stripe, Mollie, pawaPay): **TLS 1.3 only.** All of them answer in 1.3. A provider host,
   or a TLS-intercepting proxy between your engine and it, that can only do
   1.2 now fails the call instead of being accepted.
 - **Webhook deliveries to your customers' endpoints:** TLS 1.2 or 1.3, 1.3

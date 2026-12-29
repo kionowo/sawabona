@@ -18,7 +18,7 @@ Prerequisites: Git, Rust (using rustup), Docker, and Python 3.12–3.14.
 The commands use a Bash-compatible shell (Linux, macOS or WSL).
 
 ```bash
-git clone https://github.com/kionowo/sawabona.git
+git clone --branch v0.2.0 https://github.com/kionowo/sawabona.git
 cd sawabona
 docker run -d --name sawabona-quickstart -p 127.0.0.1:55432:5432 \
   -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sawabona postgres:16-alpine
@@ -33,7 +33,7 @@ SAWABONA_DATABASE__URL='postgresql://postgres:postgres@127.0.0.1:55432/sawabona?
 
 The first build downloads and compiles dependencies. Database migrations run
 automatically. Wait for the engine on
-[http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) to report healthy.
+[http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) to report healthy (version `0.2.0`).
 Keep this terminal open.
 
 ## 2. Install the SDK and run the example
@@ -43,7 +43,7 @@ In a second terminal, from the same checkout:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install sawabona-sdk
+python -m pip install sawabona-sdk==0.1.0
 python examples/quickstart.py
 ```
 
@@ -58,7 +58,7 @@ Licence ID: …
 The example creates a product and a plan, issues a licence, then calls the
 published Python SDK to complete the geometric-proof validation. It uses
 a different demo product each time. It does not configure or call a payment
-provider. The script is [available in the repository](https://github.com/kionowo/sawabona/blob/main/examples/quickstart.py).
+provider. The script is [available in the repository](https://github.com/kionowo/sawabona/blob/v0.2.0/examples/quickstart.py).
 
 ## 3. Integrate your own application
 

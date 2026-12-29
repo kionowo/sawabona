@@ -29,9 +29,10 @@ cargo run -p sawabona-cli -- db migrate # create the schema (the CLI binary is `
 cargo run -p sawabona-api               # serves on 127.0.0.1:8000
 ```
 
-`cargo install --path sawabona-cli` puts `sawabona` on your `PATH`. There is
-no release yet; from the first tagged version on, releases also publish prebuilt
-CLI archives and the server image `ghcr.io/kionowo/sawabona/sawabona-api`.
+`cargo install --path sawabona-cli` puts `sawabona` on your `PATH`. See the
+[0.2.0 release](https://github.com/kionowo/sawabona/releases/tag/v0.2.0) for
+tagged source and release downloads. The container image is tagged
+`ghcr.io/kionowo/sawabona/sawabona-api:0.2.0`. SDK releases are independent.
 
 **Prerequisites.** Rust 1.100 (pinned in `rust-toolchain.toml`), PostgreSQL 15 or 16, the versions CI runs (the migrations need 13 or later). Redis is needed only to run
 several copies of the engine (`SAWABONA_REDIS__URL`), which then share their

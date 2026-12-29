@@ -182,7 +182,7 @@ use crate::state::AppState;
     info(
         title = "Sawabona API",
         description = "REST API for Sawabona licensing platform",
-        version = "0.1.0",
+        version = env!("CARGO_PKG_VERSION"),
     )
 )]
 pub struct ApiDoc;

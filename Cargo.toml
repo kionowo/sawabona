@@ -13,7 +13,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 authors = ["Kionowo <support@sawabona.dev>"]
 # The engine is source-available, not open source: BUSL-1.1, converting to
@@ -30,7 +30,7 @@ documentation = "https://docs.sawabona.dev"
 [workspace.dependencies]
 # Internal crates. A path for a checkout, a version for a published crate:
 # cargo builds from the path here and rewrites it to the version when packaging.
-sawabona-core = { path = "sawabona-core", version = "0.1.0" }
+sawabona-core = { path = "sawabona-core", version = "0.2.0" }
 
 # Core dependencies
 tokio = { version = "1.40", features = ["full"] }

@@ -36,8 +36,8 @@ comfy-table = "8.0"
 miette = { version = "7.0", features = ["fancy"] }
 reqwest = { workspace = true }
 
-sawabona-core = { path = "../sawabona-core", version = "0.1.0", features = ["miette"] }
-sawabona-api = { path = "../sawabona-api", version = "0.1.0" }
+sawabona-core = { path = "../sawabona-core", version = "0.2.0", features = ["miette"] }
+sawabona-api = { path = "../sawabona-api", version = "0.2.0" }
 
 [dev-dependencies]
 tokio-test = "0.4"
@@ -47,3 +47,5 @@ serial_test = "4"
 # cargo-dist skips an unpublished package unless told to build it.
 [package.metadata.dist]
 dist = true
+# Release binaries include all four supported providers. Source builds keep opt-in features.
+features = ["sawabona-api/all-providers"]
