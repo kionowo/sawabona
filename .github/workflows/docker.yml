@@ -1,16 +1,9 @@
-name: Docker Build & Publish — sawabona-api
+name: Docker Build & Publish - sawabona-api
 
-# Build and push the sawabona-api Docker image (the engine's HTTP server,
-# with the `sawabona` CLI beside it) to GHCR.
-#
-# Triggers:
-#   - push of a v*.*.* tag                    → semver tags and :latest
-#   - manual dispatch                         → on-demand rebuild
-#
-# Image: ghcr.io/<owner>/sawabona/sawabona-api
-# Platforms: linux/amd64, linux/arm64
-# Cache: GitHub Actions cache (gha)
-
+# Build each platform natively, scan the image before upload, and publish
+# release manifests only once both gated builds succeed. The exact scanned
+# image is pushed once under a unique staging tag; only its immutable digest
+# is passed to the manifest job. No cross-platform emulation or second build.
 on:
   push:
     tags:
@@ -24,27 +17,26 @@ on:
         default: ''
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
-  # Note: image name uses /sawabona-api suffix because this repo is "sawabona"
-  # and we want the binary's name in the path.
   IMAGE_NAME: ${{ github.repository }}/sawabona-api
   RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
-  build-and-push:
-    name: Build & push sawabona-api to GHCR
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+  prepare:
+    name: Resolve release source and metadata
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
     permissions:
       contents: read
-      packages: write
-      security-events: write
-
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Validate release tag
         if: env.RELEASE_TAG != ''
@@ -56,6 +48,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
+          persist-credentials: false
 
       - name: Resolve source revision
         id: source
@@ -63,20 +56,6 @@ jobs:
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "short_sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata
         id: meta
@@ -94,13 +73,35 @@ jobs:
           labels: |
             org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
 
-      # **Scanned before it is published, and a finding stops the publish.**
-      # The scan used to run after the push, with `continue-on-error`, so an
-      # image with a fixable CRITICAL or HIGH vulnerability reached the
-      # registry — and whatever deploys from it — whatever the scan said.
-      # The amd64 image is built and loaded locally first; the multi-arch push
-      # below reuses its cache.
-      - name: Build the image to scan (amd64, not pushed)
+  build-and-scan:
+    name: Native build and security gate (${{ matrix.arch }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build native image (not pushed)
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -108,18 +109,26 @@ jobs:
           load: true
           push: false
           tags: sawabona-api:scan
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          platforms: linux/amd64
+          labels: ${{ needs.prepare.outputs.labels }}
+          cache-from: type=gha,scope=sawabona-api-${{ matrix.arch }}
+          cache-to: type=gha,scope=sawabona-api-${{ matrix.arch }},mode=max
+          platforms: linux/${{ matrix.arch }}
           provenance: false
 
-      # A vulnerability with a published fix fails the build. One without a fix
-      # cannot be acted on here and is reported, not gating (`ignore-unfixed`).
-      - name: Trivy gate — CRITICAL/HIGH with a fix available
+      - name: Verify native platform and exact source label
+        env:
+          ARCH: ${{ matrix.arch }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.sha }}
+        shell: bash
+        run: |
+          [[ "$(docker image inspect sawabona-api:scan --format '{{.Os}}/{{.Architecture}}')" == "linux/$ARCH" ]]
+          [[ "$(docker image inspect sawabona-api:scan --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$SOURCE_SHA" ]]
+
+      # Fixable CRITICAL/HIGH vulnerabilities fail the job. Vulnerabilities
+      # without an available fix are reported, not gating (ignore-unfixed).
+      - name: Trivy gate - CRITICAL/HIGH with a fix available
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          # The scanner binary the action downloads, pinned here rather than left
-          # to the action default, so a scan is reproducible.
           version: v0.76.1
           image-ref: sawabona-api:scan
           format: table
@@ -128,48 +137,120 @@ jobs:
           exit-code: '1'
 
       - name: Trivy report (SARIF)
-        if: always() && github.event_name != 'pull_request'
+        if: always() && steps.build.outcome == 'success'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.1
           image-ref: sawabona-api:scan
-          format: 'sarif'
-          output: 'trivy-results.sarif'
+          format: sarif
+          output: trivy-results.sarif
           severity: 'CRITICAL,HIGH'
           skip-setup-trivy: true
 
       - name: Upload Trivy SARIF to GitHub Security
-        if: always() && github.event_name != 'pull_request'
+        if: always() && steps.build.outcome == 'success'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: 'trivy-results.sarif'
+          sarif_file: trivy-results.sarif
+          category: docker-${{ matrix.arch }}
         continue-on-error: true
 
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          context: .
-          file: ./Dockerfile
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          platforms: linux/amd64,linux/arm64
-          provenance: false
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Image summary
-        if: github.event_name != 'pull_request'
+      - name: Push the already-scanned image and record its digest
+        env:
+          ARCH: ${{ matrix.arch }}
+        shell: bash
         run: |
-          echo "### sawabona-api image published" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Tags:" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "${{ steps.meta.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Pull command:" >> $GITHUB_STEP_SUMMARY
-          echo '```bash' >> $GITHUB_STEP_SUMMARY
-          echo "docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
+          set -euo pipefail
+          image="$REGISTRY/$IMAGE_NAME"
+          stage="$image:build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH"
+          docker tag sawabona-api:scan "$stage"
+          docker push "$stage"
+          digest=$(docker image inspect "$stage" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+            | awk -v prefix="$image@" 'index($0,prefix)==1 {print substr($0,length(prefix)+1)}')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          mkdir -p "$RUNNER_TEMP/digests"
+          printf '%s\n' "$digest" > "$RUNNER_TEMP/digests/$ARCH.digest"
+
+      - name: Upload immutable image digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/${{ matrix.arch }}.digest
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish multi-platform manifest
+    needs: [prepare, build-and-scan]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download both immutable digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: docker-digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - name: Publish and verify the multi-platform manifest
+        env:
+          TAGS: ${{ needs.prepare.outputs.tags }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$REGISTRY/$IMAGE_NAME"
+          amd64=$(cat "$RUNNER_TEMP/digests/amd64.digest")
+          arm64=$(cat "$RUNNER_TEMP/digests/arm64.digest")
+          [[ "$amd64" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$arm64" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$amd64" != "$arm64" ]]
+          tags=()
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            [[ "$tag" == "$image:"* ]]
+            tags+=(-t "$tag")
+          done <<< "$TAGS"
+          (( ${#tags[@]} > 0 ))
+          docker buildx imagetools create "${tags[@]}" "$image@$amd64" "$image@$arm64"
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            docker buildx imagetools inspect --raw "$tag" |
+              jq -e --arg amd64 "$amd64" --arg arm64 "$arm64" '
+                (.manifests | length) == 2 and
+                any(.manifests[]; .digest == $amd64 and .platform.os == "linux" and .platform.architecture == "amd64") and
+                any(.manifests[]; .digest == $arm64 and .platform.os == "linux" and .platform.architecture == "arm64")
+              ' >/dev/null
+          done <<< "$TAGS"
+          {
+            echo "### sawabona-api image published (amd64 + arm64)"
+            echo
+            echo "Tags:"
+            echo '~~~'
+            printf '%s\n' "$TAGS"
+            echo '~~~'
+            echo
+            echo '~~~bash'
+            echo "docker pull $image:$VERSION"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
