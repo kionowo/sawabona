@@ -31,7 +31,7 @@ impl PendingLicenseKeyRepository {
     /// license id is a no-op (UPSERT does nothing) so a webhook
     /// replay never overwrites a previously-stashed plaintext.
     /// Generic over the executor so it can share the caller's fulfillment
-    /// transaction (C1: license + pending-key committed atomically).
+    /// transaction (license + pending-key committed atomically).
     pub async fn insert<'e, E>(
         executor: E,
         license_id: Uuid,

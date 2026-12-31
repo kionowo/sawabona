@@ -1,4 +1,4 @@
-//! Regression test for Comment 9: default-tenant provisioning must not run on
+//! Regression test: default-tenant provisioning must not run on
 //! the per-request hot path.
 //!
 //! Before the fix, `TenantMiddlewareService::call()` invoked

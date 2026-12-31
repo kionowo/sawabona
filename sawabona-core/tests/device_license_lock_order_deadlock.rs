@@ -9,7 +9,7 @@
 //!
 //! The fix adopts ONE canonical order everywhere — LICENSE first, DEVICE second.
 //! This test reproduces the three transaction sequences at the repository/tx
-//! level (the same faithful-mirror approach as `device_dup_decrement_c7.rs`) and
+//! level (the same faithful-mirror approach as `device_dup_decrement.rs`) and
 //! runs them concurrently, many times over, asserting NONE ever fails with a
 //! deadlock. A regression to the opposing order would make it flake/deadlock.
 

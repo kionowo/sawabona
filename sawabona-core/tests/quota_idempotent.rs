@@ -1,4 +1,4 @@
-//! C3: idempotent keyless usage — a replayed consumption must not double-bill.
+//! Idempotent keyless usage — a replayed consumption must not double-bill.
 //!
 //! The keyless usage endpoint's SDK offline-replay does take-and-clear BEFORE
 //! sending, so if the server commits the increment but the response is lost, the
@@ -21,7 +21,7 @@ async fn seed_license(pool: &sqlx::PgPool) -> License {
     let product = insert_test_product(pool).await.expect("product");
     let plan = Plan::new("Pro".to_string(), product.id, "pro", 0);
     PlanRepository::create(pool, &plan).await.expect("plan");
-    let lic = License::new("C3-KEY", product.id, plan.id, 5, 365);
+    let lic = License::new("REPLAY-KEY", product.id, plan.id, 5, 365);
     LicenseRepository::create(pool, &lic)
         .await
         .expect("license");
@@ -224,7 +224,7 @@ async fn concurrent_same_key_settles_to_one_increment() {
 }
 
 // ---------------------------------------------------------------------------
-// C6 — a DENIED decision must be persisted and replayed verbatim
+// A DENIED decision must be persisted and replayed verbatim
 //
 // The INSERT sat under `if allowed`, so a refusal left no trace: replaying the
 // same key re-evaluated from scratch and could answer differently. An
@@ -372,7 +372,7 @@ async fn concurrent_denied_replays_settle_to_one_row_and_one_answer() {
 }
 
 // ---------------------------------------------------------------------------
-// C7 — reporting and enforcement must agree on where a period ends
+// Reporting and enforcement must agree on where a period ends
 //
 // get_usage_for_license closed the interval (`timestamp <= end`) while
 // try_consume_idempotent uses `[start, end)`. An event landing exactly on the
@@ -456,7 +456,7 @@ async fn seed_capped_license(pool: &sqlx::PgPool, cap: i64) -> License {
     let mut plan = Plan::new("Capped".to_string(), product.id, "pro", 0);
     plan.max_api_calls = Some(cap);
     PlanRepository::create(pool, &plan).await.expect("plan");
-    let lic = License::new("C3-CAPPED-KEY", product.id, plan.id, 5, 365);
+    let lic = License::new("CAPPED-KEY", product.id, plan.id, 5, 365);
     LicenseRepository::create(pool, &lic)
         .await
         .expect("license");

@@ -550,7 +550,7 @@ impl WebhookDispatcher {
         cfg: WebhookDispatchConfig,
         keyring: Keyring,
     ) -> Self {
-        // C9: surface a misconfigured lease loudly at startup. Renewal keeps a
+        // Surface a misconfigured lease loudly at startup. Renewal keeps a
         // short lease alive, so this is a hard warning, not a fatal error.
         if let Err(msg) = cfg.validate_lease() {
             tracing::warn!("webhook lease config: {msg}");
@@ -914,13 +914,13 @@ impl DispatcherInner {
     /// outbox state. Never returns Err — a failure is recorded on the row
     /// (retry/dead), not propagated.
     async fn deliver_one(&self, d: &WebhookDelivery, endpoint: &WebhookEndpoint) {
-        // C10: re-validate the destination against the SSRF policy at delivery
+        // Re-validate the destination against the SSRF policy at delivery
         // time AND capture the exact validated addresses, so the client below
         // connects ONLY to them — reqwest performs no independent second lookup
         // that a DNS name could rebind to a private/metadata target between
         // validation and connect (TOCTOU). The client keeps the original host
         // for Host header + TLS SNI.
-        // C6: reuse a cached pinned client for this (scheme, host, port) when
+        // Reuse a cached pinned client for this (scheme, host, port) when
         // it was validated within PINNED_CLIENT_REVALIDATION_SECS — no
         // re-resolve, so the connection pool + TLS client are preserved. Past
         // the interval (or on a cache miss) re-resolve+revalidate and replace

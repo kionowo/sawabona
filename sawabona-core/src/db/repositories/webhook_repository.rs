@@ -356,7 +356,7 @@ impl WebhookDeliveryRepository {
         Ok(result.rows_affected() > 0)
     }
 
-    /// Record a failed attempt (owner-gated, C9). `dead = true` parks the row
+    /// Record a failed attempt (owner-gated). `dead = true` parks the row
     /// terminally; otherwise it returns to `pending`, due at `next_at`, with the
     /// lease released so any worker can re-claim it after `next_at`.
     ///

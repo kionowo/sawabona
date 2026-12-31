@@ -190,7 +190,7 @@ pub async fn deactivate_device(
     // decrement-affecting decision, however, is made ENTIRELY from the row
     // locked inside the transaction — never from this snapshot — so two
     // concurrent duplicate deactivations of the same device cannot both pass
-    // an is_active gate and both decrement (C7 double-decrement drift).
+    // an is_active gate and both decrement (double-decrement drift).
     let device = DeviceRepository::get_by_id(state.db(), device_id)
         .await
         .map_err(|e| ApiError::InternalServerError(e.to_string()))?
@@ -244,7 +244,7 @@ pub(crate) async fn release_device_locked(
     use sawabona_core::db::repositories::PlanRepository;
     let device_id = device.id;
 
-    // C7 + lock order: flip the device AND decrement the license counter
+    // Lock order: flip the device AND decrement the license counter
     // atomically, under a FOR UPDATE lock on BOTH the owning license row and the
     // device row. Locks are acquired in a SINGLE canonical order across every
     // device/license workflow — LICENSE first, DEVICE second — matching the
@@ -455,7 +455,7 @@ pub async fn delete_device(
     // Pre-lock read for ownership enforcement only. The is_active decision that
     // gates the decrement is taken from the row LOCKED inside the transaction,
     // so two concurrent duplicate deletes of the same active device cannot both
-    // decrement the counter (C7 double-decrement drift).
+    // decrement the counter (double-decrement drift).
     let device = DeviceRepository::get_by_id(state.db(), device_id)
         .await
         .map_err(|e| ApiError::InternalServerError(e.to_string()))?
@@ -472,7 +472,7 @@ pub async fn delete_device(
     // A license token may only delete devices of its OWN license.
     enforce_license_ownership(&http_req, &device.license_id)?;
 
-    // C7 + lock order: delete the device AND (if it was active) decrement the
+    // Lock order: delete the device AND (if it was active) decrement the
     // license counter atomically under a FOR UPDATE lock on BOTH the owning
     // license row and the device row, acquired in the canonical LICENSE-first,
     // DEVICE-second order (matching `validate` and `deactivate_device`) so this

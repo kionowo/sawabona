@@ -1,4 +1,4 @@
-//! C7: two concurrent DUPLICATE deactivations/deletes of the SAME device
+//! Two concurrent DUPLICATE deactivations/deletes of the SAME device
 //! decrement the owning license's `current_activations` exactly ONCE.
 //!
 //! Before the fix the handler read `is_active` on the pool BEFORE the tx,
@@ -9,7 +9,7 @@
 //! mutation conditional (deactivate only if still active / delete reports
 //! rows_affected), and decrements ONLY when a row actually transitioned. These
 //! tests reproduce the handler's transaction sequence at the repository layer
-//! (same pattern as `device_counter_atomic_c7.rs`).
+//! (same pattern as `device_counter_atomic.rs`).
 
 mod common;
 
@@ -24,7 +24,7 @@ async fn seed(pool: &sqlx::PgPool, activations: i32) -> (License, Device) {
     let product = insert_test_product(pool).await.expect("product");
     let plan = Plan::new("Pro".to_string(), product.id, "pro", 0);
     PlanRepository::create(pool, &plan).await.expect("plan");
-    let mut lic = License::new("C7-DUP-KEY", product.id, plan.id, 5, 365);
+    let mut lic = License::new("DUP-KEY", product.id, plan.id, 5, 365);
     lic.current_activations = activations;
     LicenseRepository::create(pool, &lic)
         .await

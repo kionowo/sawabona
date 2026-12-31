@@ -1,4 +1,4 @@
-//! C6: the webhook dispatcher caches pinned delivery clients per
+//! The webhook dispatcher caches pinned delivery clients per
 //! (scheme, host, port) so repeated deliveries to ONE stable endpoint reuse a
 //! connection pool + TLS client instead of rebuilding both per POST — while an
 //! address-set change forces a newly pinned client.

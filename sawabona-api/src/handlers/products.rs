@@ -938,7 +938,7 @@ pub async fn patch_plan(
     }
     plan.updated_at = chrono::Utc::now();
 
-    // C8: the metadata update (which advances the plan "head") and the new audit
+    // The metadata update (which advances the plan "head") and the new audit
     // revision must commit in ONE transaction — the head must never advance
     // without a matching chain entry. The revision is built only when metadata
     // actually changed; a price edit is not chain history.

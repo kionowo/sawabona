@@ -1636,8 +1636,8 @@ impl Config {
         // accidentally boot a non-development server with guessable secrets.
         if cfg.server.environment != "development" {
             // The edge secret is what keeps the platform hostname from being a
-            // second door beside the CDN. A deployment without one is exactly
-            // the state the 2026-09-07 review found, so it does not start.
+            // second door beside the CDN. A deployment without one is left
+            // open there, so it does not start.
             match cfg.security.edge_secret.as_deref().map(str::trim) {
                 None | Some("") => {
                     return Err(Error::config(
@@ -2291,9 +2291,9 @@ mod tests {
     fn seed_owner_prefers_the_configured_owner() {
         let cfg = TenancyConfig {
             default_tenant: default_tenant_id(),
-            owner_tenant: Some("theaistep".to_string()),
+            owner_tenant: Some("operator".to_string()),
         };
-        assert_eq!(cfg.seed_owner(), "theaistep");
+        assert_eq!(cfg.seed_owner(), "operator");
         assert_ne!(
             cfg.seed_owner(),
             cfg.default_tenant,

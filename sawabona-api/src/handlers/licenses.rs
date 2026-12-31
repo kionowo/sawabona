@@ -1836,7 +1836,7 @@ async fn validate_license_inner(
     // 8. Lock the license row for the FINAL status/expiry re-check, the
     // (optional) device activation, AND token issuance — all under one lock.
     //
-    // C3 (TOCTOU): the initial `get_by_plaintext_key` + `is_active()` at the top
+    // TOCTOU: the initial `get_by_plaintext_key` + `is_active()` at the top
     // are an unlocked snapshot. A revocation/rotation committing between that
     // snapshot and token issuance would otherwise let this path mint a 24h JWT
     // for an already-revoked license. Re-reading the row `FOR UPDATE` here and

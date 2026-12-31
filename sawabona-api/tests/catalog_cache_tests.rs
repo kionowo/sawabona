@@ -398,7 +398,7 @@ async fn test_catalog_snapshot_coalesces_concurrent_cold_misses() {
         .await;
 }
 
-// ─────────────────────────── C5: single-flight hardening ───────────────────
+// ─────────────────────────── Single-flight hardening ───────────────────
 //
 // Deterministic, DB-free tests that drive `CatalogSnapshotCache` directly (the
 // module is `pub`), with injected build / revision closures. They exercise the

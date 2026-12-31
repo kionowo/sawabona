@@ -1,4 +1,4 @@
-//! C10: the webhook delivery client is PINNED to the addresses the SSRF check
+//! The webhook delivery client is PINNED to the addresses the SSRF check
 //! validated, so reqwest never runs its own second DNS lookup — closing the
 //! rebinding window (public at validation, private at connect).
 //!

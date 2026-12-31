@@ -315,7 +315,7 @@ async fn test_webhook_dispatcher_retries_then_dead() {
     db.teardown().await;
 }
 
-/// C12: a sweep with several slow destinations plus one failing endpoint must
+/// A sweep with several slow destinations plus one failing endpoint must
 /// deliver concurrently — the fast/failing rows are NOT serialized behind the
 /// slowest timeout, and each row records its own outcome.
 #[tokio::test]
@@ -435,7 +435,7 @@ async fn test_dispatcher_delivers_concurrently_not_serially() {
     db.teardown().await;
 }
 
-// ── C9: atomic claim (FOR UPDATE SKIP LOCKED + lease) ────────────────────────
+// ── Atomic claim (FOR UPDATE SKIP LOCKED + lease) ────────────────────────
 
 use sawabona_core::db::repositories::WebhookDeliveryRepository;
 use sawabona_core::models::WebhookDelivery;
@@ -549,7 +549,7 @@ async fn test_lease_blocks_reclaim_until_expired_and_owner_gates_finalize() {
     db.teardown().await;
 }
 
-// ── C17: batch fan-out enqueue is atomic ─────────────────────────────────────
+// ── Batch fan-out enqueue is atomic ─────────────────────────────────────
 
 #[tokio::test]
 #[serial]
@@ -582,7 +582,7 @@ async fn test_enqueue_event_fans_out_atomically_one_event_id() {
     db.teardown().await;
 }
 
-// ── C9: lease renewal keeps a row owned while queued/in flight, so a second
+// ── Lease renewal keeps a row owned while queued/in flight, so a second
 // dispatcher never re-claims it — each delivery is POSTed exactly once ─────────
 
 /// A throwaway server that answers `200 OK` after `delay` and COUNTS how many

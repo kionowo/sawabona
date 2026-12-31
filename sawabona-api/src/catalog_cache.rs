@@ -544,7 +544,7 @@ mod tests {
         assert!(cache.get("prod", "r1").is_none());
     }
 
-    // ---- C11: the snapshot cache is entry- AND byte-bounded ----
+    // ---- The snapshot cache is entry- AND byte-bounded ----
 
     /// Insert far more products (and some oversized bodies) than the bounds
     /// permit; the retained entry count and byte total must NEVER exceed the

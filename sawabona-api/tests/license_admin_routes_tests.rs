@@ -1002,7 +1002,7 @@ async fn test_tenant_bound_key_cannot_fetch_another_tenants_license_by_key() {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// Traycer round-2 regression tests (Comments 1, 2, 3, 6)
+// Tenant, tombstone and device-binding regressions
 // ════════════════════════════════════════════════════════════════════════════
 
 use base64::Engine as _;
@@ -1047,7 +1047,7 @@ where
     (product_id, body["id"].as_str().unwrap().to_string())
 }
 
-// ── Comment 1: license + device persist the resolved tenant ──────────────────
+// ── License + device persist the resolved tenant ──────────────────
 
 #[actix_web::test]
 #[serial]
@@ -1116,7 +1116,7 @@ async fn test_tenant_bound_key_can_manage_its_own_created_license() {
     );
 }
 
-// ── Comment 3: import_key must not resurrect a tombstoned key ─────────────────
+// ── `import_key` must not resurrect a tombstoned key ─────────────────
 
 #[actix_web::test]
 #[serial]
@@ -1164,7 +1164,7 @@ async fn test_import_key_of_rotated_key_is_rejected() {
     );
 }
 
-// ── Comment 6: several plans may share a tier with distinct slugs ─────────────
+// ── Several plans may share a tier with distinct slugs ─────────────
 
 #[actix_web::test]
 #[serial]
@@ -1217,7 +1217,7 @@ async fn test_plans_same_tier_different_slug_both_succeed() {
     assert_eq!(r3.status().as_u16(), 409, "duplicate slug must 409");
 }
 
-// ── Comment 2: validate must reject a device that differs from the bound one ──
+// ── Validate must reject a device that differs from the bound one ──
 
 /// Compute a proof that `validate_license` accepts (descriptor-bound proof key).
 fn compute_valid_proof(
@@ -1287,7 +1287,7 @@ async fn test_validate_rejects_device_not_matching_challenge_and_activates_match
             .to_request()
     };
 
-    // C2: challenge bound to device A, submit a VALID proof but claim device B
+    // Challenge bound to device A, submit a VALID proof but claim device B
     // in the body → rejected, and NO device-B row is created.
     let resp = test::call_service(&app, get_challenge(device_a)).await;
     assert!(resp.status().is_success(), "challenge: {}", resp.status());
@@ -1334,7 +1334,7 @@ async fn test_validate_rejects_device_not_matching_challenge_and_activates_match
         "a rejected device-B validation must not create a device-B row"
     );
 
-    // C1 (device tenant): a NEW challenge for device A + a valid proof + device A
+    // Device tenant: a NEW challenge for device A + a valid proof + device A
     // → activates, and the device row must carry the license's tenant.
     let resp = test::call_service(&app, get_challenge(device_a)).await;
     let ch: serde_json::Value = test::read_body_json(resp).await;
@@ -1374,7 +1374,7 @@ async fn test_validate_rejects_device_not_matching_challenge_and_activates_match
     );
 }
 
-// ── C11: direct product-by-slug lookup (no catalog enumeration) ──────────────
+// ── Direct product-by-slug lookup (no catalog enumeration) ──────────────
 
 #[actix_web::test]
 #[serial]
@@ -1410,7 +1410,7 @@ async fn test_get_product_by_slug_unknown_404() {
     assert_eq!(resp.status().as_u16(), 404);
 }
 
-// ── C5: catalog listings are bounded + cursor-paginated ──────────────────────
+// ── Catalog listings are bounded + cursor-paginated ──────────────────────
 
 #[actix_web::test]
 #[serial]
@@ -1537,7 +1537,7 @@ async fn test_list_product_plans_cursor_pagination() {
     assert!(!page1_ids.contains(&id2));
 }
 
-// ── C4: authenticated POST-by-key lookup (redacted body) ─────────────────────
+// ── Authenticated POST-by-key lookup (redacted body) ─────────────────────
 //
 // The only metadata-by-key path: the plaintext key rides in the request body
 // (redacted), never in the URL. The GET /api/v1/licenses/key/{key} route that
@@ -1607,7 +1607,7 @@ async fn test_post_key_lookup_returns_license() {
     assert_eq!(test::call_service(&app, req).await.status().as_u16(), 404);
 }
 
-// ── C1: global catalog mutations require admin tier ──────────────────────────
+// ── Global catalog mutations require admin tier ──────────────────────────
 
 #[actix_web::test]
 #[serial]

@@ -1520,7 +1520,7 @@ async fn handle_webhook_inner(
                     }
                 };
 
-            // C2: fail CLOSED for a license-creating event with no stable
+            // Fail CLOSED for a license-creating event with no stable
             // purchase identifier rather than deduplicating by customer (which
             // would suppress every later one-time purchase by that customer).
             log_entry.business_key = match derive_business_key(provider, &event, plan_id) {
@@ -1907,7 +1907,7 @@ pub(crate) struct Fulfilled {
 
 /// Fulfill a license for a claimed, license-creating webhook event.
 ///
-/// Loads and validates the EXACT plan pinned by the provider mapping (C2 — no
+/// Loads and validates the EXACT plan pinned by the provider mapping (no
 /// first-active-plan fallback), generates the key, then commits the license,
 /// the pending-key delivery row, AND the event's `succeeded` transition in a
 /// SINGLE transaction. Because the success transition commits atomically with
@@ -7261,7 +7261,7 @@ mod tests {
         }
     }
 
-    // ── C2: business key dedups a purchase, never collapses distinct ones ────
+    // ── Business key dedups a purchase, never collapses distinct ones ────
 
     #[test]
     fn subscription_checkout_and_invoice_share_a_business_key() {

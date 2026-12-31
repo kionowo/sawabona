@@ -171,7 +171,7 @@ fn ask(key: &str, tenant: &str, product: &str) -> test::TestRequest {
         .insert_header(("X-Environment", "live"))
 }
 
-// ── Comment 2: the product scope ────────────────────────────────────────────
+// ── The product scope ────────────────────────────────────────────
 
 #[tokio::test]
 #[serial]
@@ -275,7 +275,7 @@ async fn an_unconfined_key_keeps_the_cross_product_view_it_had() {
     }
 }
 
-// ── Comment 3: the product kill-switch ──────────────────────────────────────
+// ── The product kill-switch ──────────────────────────────────────
 
 #[tokio::test]
 #[serial]

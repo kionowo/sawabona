@@ -432,7 +432,7 @@ async fn test_usage_tracking_response_shape() {
     }
 }
 
-// ── C4: usage quantity bounds (no silent u64→i32 narrowing) ──────────────────
+// ── Usage quantity bounds (no silent u64→i32 narrowing) ──────────────────
 //
 // `quantity` is u64 on the wire but persisted as an i32 `validation_count`.
 // The handler rejects out-of-range quantities with 422 BEFORE any license
@@ -478,7 +478,7 @@ fn license_bearer(jwt_secret: &str, license_id: uuid::Uuid, key: Option<&str>) -
 /// A usage request for a license that does not exist, so the response tells us
 /// WHERE the request stopped: 422 = the units bound rejected it before any
 /// lookup; 404 = it passed the bound and reached the (failing) license lookup.
-/// That ordering is the whole point of the C4 bound — a value that overflows
+/// That ordering is the whole point of the bound — a value that overflows
 /// must never reach the persistence layer.
 fn usage_req(jwt_secret: &str, units: serde_json::Value) -> actix_http::Request {
     let token = license_bearer(jwt_secret, uuid::Uuid::new_v4(), None);
@@ -530,7 +530,7 @@ async fn test_usage_quantity_u64_max_is_422() {
     assert_eq!(resp.status().as_u16(), 422);
 }
 
-// ── C7: quota enforcement, calendar months, propagated read errors ───────────
+// ── Quota enforcement, calendar months, propagated read errors ───────────
 
 use sawabona_core::db::{PlanRepository, QuotaRepository};
 use sawabona_core::models::calendar_month_bounds;

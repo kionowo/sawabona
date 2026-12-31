@@ -1,4 +1,4 @@
-//! Integration tests for the proof-backed PACKAGE ENTITLEMENT mint (Comment 1).
+//! Integration tests for the proof-backed PACKAGE ENTITLEMENT mint.
 //!
 //! Drives the real Actix app + Postgres end-to-end:
 //!

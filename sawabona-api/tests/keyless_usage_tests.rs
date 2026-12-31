@@ -1,4 +1,4 @@
-//! Keyless usage-endpoint routing tests (Comment 3).
+//! Keyless usage-endpoint routing tests.
 //!
 //! The plaintext license key must never travel in the URL. These tests exercise
 //! the real Actix app + handlers + database and assert:

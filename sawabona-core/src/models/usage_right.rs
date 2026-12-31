@@ -51,8 +51,8 @@ pub struct UsageRight {
 /// The whole vocabulary this endpoint answers with, in one place.
 ///
 /// Two of these used to be string literals inside the handler while the rest
-/// came from `refusal_reason()` below — the split CLAUDE.md's refusal rules
-/// exist to remove, because a code published once may never be reworded and two
+/// came from `refusal_reason()` below — a split
+/// not worth having, because a code published once may never be reworded and two
 /// spellings of one answer is how that happens.
 pub mod refusal {
     /// The account holds no right on this product, in this environment, and

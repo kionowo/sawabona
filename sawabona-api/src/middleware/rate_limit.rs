@@ -66,7 +66,7 @@ struct Bucket {
 }
 
 /// Per-IP rate limiter with a HARD cap on tracked keys that NEVER resets an
-/// active client's bucket to admit a new key (C13 + C9).
+/// active client's bucket to admit a new key.
 ///
 /// Each source IP gets its own direct token-bucket limiter, held in an LRU map
 /// bounded to `max_tracked_keys`. The subtle attack a plain LRU enables: an
@@ -677,7 +677,7 @@ mod tests {
         );
     }
 
-    // ---- C13: keyed store enforces a HARD cap under sustained cardinality ----
+    // ---- Keyed store enforces a HARD cap under sustained cardinality ----
 
     /// A sustained high-cardinality flood where EVERY entry stays recent (the
     /// attacker keeps touching fresh IPs) must never grow the store past the
@@ -731,13 +731,13 @@ mod tests {
         assert_eq!(limiter.len(), 1, "one IP → one tracked bucket");
     }
 
-    // ---- C9: a cardinality flood must NOT reset an active victim's bucket ----
+    // ---- A cardinality flood must NOT reset an active victim's bucket ----
 
     fn v4(i: u32) -> IpAddr {
         IpAddr::V4(Ipv4Addr::from(i.to_be_bytes()))
     }
 
-    /// The core C9 property. An attacker rotates far more than `max_tracked_keys`
+    /// The core property. An attacker rotates far more than `max_tracked_keys`
     /// distinct addresses, then the victims are revisited. Because the flood's
     /// buckets have not replenished (the test runs in well under `refill_full`),
     /// admission must NOT evict the victims — the newcomers fall into the shared,

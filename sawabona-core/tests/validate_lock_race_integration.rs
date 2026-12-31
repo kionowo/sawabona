@@ -1,4 +1,4 @@
-//! C3: the license-validation path must not issue a token once a concurrent
+//! The license-validation path must not issue a token once a concurrent
 //! revocation has committed. These tests model the exact TOCTOU the fix closes:
 //! an unlocked initial snapshot, a committed revocation, then the handler's
 //! `FOR UPDATE` re-read that must observe the revocation and deny.
@@ -138,7 +138,7 @@ async fn revoke_blocks_until_validation_lock_released() {
     db.teardown().await;
 }
 
-// ── C2: rotation guard — a rotated-away key must not mint a token ─────────────
+// ── Rotation guard — a rotated-away key must not mint a token ─────────────
 
 /// The unlocked lookup at the top of `validate_license` resolves the row by the
 /// presented key's hash. If the key is rotated between that snapshot and the

@@ -43,7 +43,7 @@ fn event(provider: &str, event_id: &str) -> WebhookEventLog {
 
 const STALE: Duration = Duration::seconds(900);
 
-// ── C1: creation failure followed by provider retry ─────────────────────────
+// ── Creation failure followed by provider retry ─────────────────────────
 
 #[tokio::test]
 #[serial]
@@ -115,7 +115,7 @@ async fn succeeded_event_blocks_retry() {
     db.teardown().await;
 }
 
-// ── C1: concurrent delivery of the same event ───────────────────────────────
+// ── Concurrent delivery of the same event ───────────────────────────────
 
 #[tokio::test]
 #[serial]
@@ -153,7 +153,7 @@ async fn concurrent_delivery_claims_exactly_once() {
     db.teardown().await;
 }
 
-// ── C1: checkout + invoice events belonging to ONE purchase ─────────────────
+// ── Checkout + invoice events belonging to ONE purchase ─────────────────
 
 #[tokio::test]
 #[serial]
@@ -192,7 +192,7 @@ async fn two_events_same_purchase_mint_once() {
     db.teardown().await;
 }
 
-// ── C2: a provider price issues ONLY its mapped plan ────────────────────────
+// ── A provider price issues ONLY its mapped plan ────────────────────────
 
 #[tokio::test]
 #[serial]

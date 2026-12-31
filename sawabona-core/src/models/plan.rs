@@ -21,8 +21,7 @@ use uuid::Uuid;
 ///
 /// The `metadata` JSONB blob is opaque to Sawabona — each consuming
 /// gateway publishes its JSON Schema (via `PUT /products/{slug}/plan-schema`)
-/// and Sawabona validates inbound metadata at create / update time.  See
-/// `_INFRA/adr/001-rich-plan-metadata.md`.
+/// and Sawabona validates inbound metadata at create / update time.
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, ToSchema)]
 pub struct Plan {
     /// Unique plan identifier

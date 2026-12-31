@@ -2675,7 +2675,7 @@ async fn migrate_key_hashing_and_plan_metadata(pool: &Pool<Postgres>) -> Result<
     // identity only) to "rich metadata blob" where each gateway publishes
     // its own JSON Schema and stores per-product enforcement config in
     // a JSONB column.  Each metadata write is event-sourced for SOC2 /
-    // IEC 62304 audit traceability.  See _INFRA/adr/001-rich-plan-metadata.md.
+    // IEC 62304 audit traceability.
     //
     // This migration adds:
     //   - plans.slug: canonical machine identifier (separate from the

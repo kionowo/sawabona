@@ -1,4 +1,4 @@
-//! C7: the license activation counter is decremented atomically (clamped at 0),
+//! The license activation counter is decremented atomically (clamped at 0),
 //! so concurrent device deactivations never lose an update or go negative.
 
 mod common;
@@ -14,7 +14,7 @@ async fn seed_license(pool: &sqlx::PgPool, activations: i32) -> License {
     let product = insert_test_product(pool).await.expect("product");
     let plan = Plan::new("Pro".to_string(), product.id, "pro", 0);
     PlanRepository::create(pool, &plan).await.expect("plan");
-    let mut lic = License::new("C7-KEY", product.id, plan.id, 5, 365);
+    let mut lic = License::new("COUNTER-KEY", product.id, plan.id, 5, 365);
     lic.current_activations = activations;
     LicenseRepository::create(pool, &lic)
         .await

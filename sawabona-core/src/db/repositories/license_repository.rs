@@ -24,8 +24,7 @@ impl LicenseRepository {
     ///
     /// Generic over the executor so it can run against the pool OR inside a
     /// caller-owned transaction (e.g. the webhook fulfillment txn that also
-    /// inserts the pending key and flips the event to `succeeded` atomically —
-    /// C1).
+    /// inserts the pending key and flips the event to `succeeded` atomically).
     pub async fn create<'e, E>(executor: E, license: &License) -> Result<()>
     where
         E: sqlx::Executor<'e, Database = Postgres>,

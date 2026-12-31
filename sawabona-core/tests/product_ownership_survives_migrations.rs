@@ -63,7 +63,7 @@ async fn product_ownership_survives_migrations() {
     let pool = db.pool();
 
     let suffix = Uuid::new_v4().simple().to_string();
-    let owned = insert_product(pool, &format!("owned-{suffix}"), "theaistep").await;
+    let owned = insert_product(pool, &format!("owned-{suffix}"), "operator").await;
     let isv = insert_product(pool, &format!("isv-{suffix}"), "isv-acme").await;
 
     // A deployment migrates on every restart, and the original failure mode was
@@ -75,7 +75,7 @@ async fn product_ownership_survives_migrations() {
 
         assert_eq!(
             tenant_of(pool, owned).await,
-            "theaistep",
+            "operator",
             "run {run}: the operator's own products were reset to the default tenant"
         );
         assert_eq!(
@@ -126,23 +126,23 @@ async fn reassignment_primitives_respect_their_guards() {
     // Guarded move: only touches rows still on the named `from` tenant, so an
     // automated re-run can never claim a product an ISV genuinely owns.
     assert!(
-        ProductRepository::reassign_tenant(pool, on_default, "deftnt", "theaistep")
+        ProductRepository::reassign_tenant(pool, on_default, "deftnt", "operator")
             .await
             .expect("reassign"),
         "a product on the default tenant should move"
     );
     assert!(
-        !ProductRepository::reassign_tenant(pool, on_isv, "deftnt", "theaistep")
+        !ProductRepository::reassign_tenant(pool, on_isv, "deftnt", "operator")
             .await
             .expect("reassign"),
         "a product owned by an ISV must NOT be claimed by the guarded move"
     );
-    assert_eq!(tenant_of(pool, on_default).await, "theaistep");
+    assert_eq!(tenant_of(pool, on_default).await, "operator");
     assert_eq!(tenant_of(pool, on_isv).await, "isv-acme");
 
     // Guarded move is idempotent: the row is no longer on `from`.
     assert!(
-        !ProductRepository::reassign_tenant(pool, on_default, "deftnt", "theaistep")
+        !ProductRepository::reassign_tenant(pool, on_default, "deftnt", "operator")
             .await
             .expect("reassign"),
         "second guarded run must report nothing moved"
@@ -150,11 +150,11 @@ async fn reassignment_primitives_respect_their_guards() {
 
     // Bulk guarded sweep.
     let back = insert_product(pool, &format!("c-{s}"), "deftnt").await;
-    let moved = ProductRepository::reassign_all_from(pool, "deftnt", "theaistep")
+    let moved = ProductRepository::reassign_all_from(pool, "deftnt", "operator")
         .await
         .expect("bulk from");
     assert_eq!(moved, 1, "only the row on the default tenant should move");
-    assert_eq!(tenant_of(pool, back).await, "theaistep");
+    assert_eq!(tenant_of(pool, back).await, "operator");
     assert_eq!(
         tenant_of(pool, on_isv).await,
         "isv-acme",
@@ -163,13 +163,13 @@ async fn reassignment_primitives_respect_their_guards() {
 
     // Unconditional single move — the operator named this product explicitly.
     assert!(
-        ProductRepository::set_tenant(pool, on_isv, "theaistep")
+        ProductRepository::set_tenant(pool, on_isv, "operator")
             .await
             .expect("set_tenant"),
         "an explicitly named product moves whatever its owner"
     );
     assert!(
-        !ProductRepository::set_tenant(pool, on_isv, "theaistep")
+        !ProductRepository::set_tenant(pool, on_isv, "operator")
             .await
             .expect("set_tenant"),
         "set_tenant is idempotent: no row changes when already there"
@@ -178,13 +178,13 @@ async fn reassignment_primitives_respect_their_guards() {
     // Unconditional bulk — the single-tenant case where the operator owns the
     // whole catalogue. Idempotent for the same reason.
     let stray = insert_product(pool, &format!("d-{s}"), "someone-else").await;
-    let moved = ProductRepository::reassign_all(pool, "theaistep")
+    let moved = ProductRepository::reassign_all(pool, "operator")
         .await
         .expect("bulk all");
     assert_eq!(moved, 1, "only the stray row was on another tenant");
-    assert_eq!(tenant_of(pool, stray).await, "theaistep");
+    assert_eq!(tenant_of(pool, stray).await, "operator");
     assert_eq!(
-        ProductRepository::reassign_all(pool, "theaistep")
+        ProductRepository::reassign_all(pool, "operator")
             .await
             .expect("bulk all"),
         0,

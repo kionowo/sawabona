@@ -96,7 +96,7 @@ pub async fn create_webhook_endpoint(
 ) -> Result<HttpResponse, ApiError> {
     crate::middleware::require_admin_or_confined(&http_req)?;
 
-    // C10: SSRF guard — reject loopback/private/link-local/metadata destinations,
+    // SSRF guard — reject loopback/private/link-local/metadata destinations,
     // bad schemes, and non-80/443 ports. Re-validated at delivery too.
     //
     // **Unconditional.** A deployment setting `allow_private_destinations`
