@@ -11,7 +11,7 @@
 # toolchain before it can build, so the image's own compiler was never the one
 # compiling. `sawabona-core/tests/dockerfile_build_context.rs` checks the two
 # still agree.
-FROM rust:1.100-slim-bookworm AS builder
+FROM rust:1.101-slim-bookworm AS builder
 
 # A C toolchain for aws-lc, the cryptography under rustls. No OpenSSL headers:
 # TLS is rustls everywhere (`sawabona-core/src/tls.rs`), so nothing links it.
